@@ -718,7 +718,7 @@ function persist(){
  vault.pending++;
  const task=async()=>{
   const env=await envelopeFor(data,fileId,key,salt);
-  if(generation!==vault.generation)return;
+  if(generation!==vault.generation||vault.locked||!vault.key)return;
   vault.envelope=env;vault.candidate=env;fileEnvelope=env;$('forecast-seed').textContent=safeEnvelopeJSON(env);
   writeEncryptedCache(env);vault.encryptionError='';
  };
@@ -786,7 +786,7 @@ async function lockBudget({automatic=false,activity=lastActivity}={}){
 function changePasswordModal(){
  showModal(vault.cloud?'Change your vault passphrase':'Change your password',`${field('currentPassword','Current passphrase','',{type:'password'})}${field('newPassword','New passphrase','',{type:'password',help:'At least 8 characters. A longer passphrase is better.'})}${field('newPasswordAgain','Confirm new passphrase','',{type:'password'})}<div class="notice">${vault.cloud?'Save afterward so the stored ciphertext uses the new passphrase. The login password does not change. Older downloaded backups keep their previous passphrase.':'Save a new encrypted HTML after changing your password. Previously downloaded files keep their old password; they cannot be changed remotely.'}</div>`,async fd=>{
   const current=String(fd.get('currentPassword')),next=String(fd.get('newPassword'));checkPassword(next,String(fd.get('newPasswordAgain')));
-  if(vault.busy)throw Error('Finish the current save first.');vault.busy=true;
+  if(vault.busy||vault.exporting)throw Error('Finish the current save first.');vault.busy=true;
   try{
    await vault.writeChain;await decryptFile(vault.envelope.payload,current);
    const salt=crypto.getRandomValues(new Uint8Array(16)),key=await encryptionKey(next,salt),env=await envelopeFor(F.clone(D),fileEnvelope.fileId,key,salt);
@@ -934,6 +934,7 @@ async function signOutAccount(){
  if(dirty&&!confirm('Sign out without saving the latest changes to your encrypted vault?'))return;
  vault.generation++;
  try{await forecastSupabase?.auth?.signOut()}catch(e){try{await forecastSupabase?.auth?.signOut({scope:'local'})}catch(err){/* Local vault state is cleared below either way. */}}
+ vault.generation++;
  stopIdleTimer();if($('idleNotice').open)$('idleNotice').close();
  clearOpenBudget();
  $('saveStatus').textContent='';
@@ -971,8 +972,8 @@ async function saveCloud(){
   }
   const savedVersion=vaultVersion(data.version);
   if(!savedVersion)throw Error('The encrypted vault version was not returned.');
+  if(vault.userId)vault.remoteVersion=savedVersion;
   if(generation!==vault.generation||vault.locked||!D)return false;
-  vault.remoteVersion=savedVersion;
   const sameSnapshot=!!(D&&D.revision===revision&&D.bookId===book&&toB64(vault.salt)===salt);
   if(sameSnapshot){vault.envelope=env;vault.candidate=env;fileEnvelope=env;vault.encryptionError=''}
   if(savedVersion!==next)throw Error('The encrypted vault was written, but its version did not match. Save again before closing.');
