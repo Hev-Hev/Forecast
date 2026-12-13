@@ -760,15 +760,19 @@ async function lockBudget({automatic=false,activity=lastActivity}={}){
  if(vault.locked||vault.busy||vault.exporting)return false;
  if(automatic&&(dirty||hasUnfinishedForm()||lastActivity!==activity))return false;
  vault.busy=true;
+ const generation=vault.generation;
  try{
   await vault.writeChain;
+  if(generation!==vault.generation)return false;
   if(automatic&&(dirty||hasUnfinishedForm()||lastActivity!==activity))return false;
   if(automatic||vault.encryptionError||!vault.envelope){
    const env=await envelopeFor(F.clone(D),fileEnvelope.fileId);
+   if(generation!==vault.generation)return false;
    if(automatic&&(dirty||hasUnfinishedForm()||lastActivity!==activity))return false;
    vault.envelope=env;fileEnvelope=env;vault.encryptionError='';
    if(!automatic)writeEncryptedCache(env);
   }
+  if(generation!==vault.generation)return false;
   stopIdleTimer();dismissIdle(false);
   vault.key=null;vault.salt=null;vault.locked=true;vault.generation++;vault.candidate=vault.envelope;
   D=null;lastSavedState='';projectionCache=null;annualCache=null;entryContext=null;occurrenceWindow=null;modalSubmit=null;saveRequested=null;
@@ -928,13 +932,14 @@ function clearOpenBudget(){
 }
 async function signOutAccount(){
  if(dirty&&!confirm('Sign out without saving the latest changes to your encrypted vault?'))return;
+ vault.generation++;
  try{await forecastSupabase?.auth?.signOut()}catch(e){try{await forecastSupabase?.auth?.signOut({scope:'local'})}catch(err){/* Local vault state is cleared below either way. */}}
  stopIdleTimer();if($('idleNotice').open)$('idleNotice').close();
  clearOpenBudget();
  $('saveStatus').textContent='';
  if(vault.cloud)$('forecast-seed').textContent='{}';
  vault.key=null;vault.salt=null;vault.locked=true;vault.userId='';vault.email='';vault.remoteVersion=0;
- vault.candidate=null;vault.envelope=null;vault.generation++;
+ vault.candidate=null;vault.envelope=null;
  D=null;dirty=false;conflict=false;lastSavedState='';saveRequested=null;
  $('vaultPassword').value='';$('vaultConfirm').value='';
  showAuth('form');
@@ -948,10 +953,12 @@ async function saveCloud(){
  const expected=vaultVersion(vault.remoteVersion);
  if(!expected)throw Error('This vault has no saved version yet. Reload before saving.');
  vault.exporting=true;status();
- const revision=D.revision,book=D.bookId,salt=toB64(vault.salt);
  try{
   await vault.writeChain;
+  if(vault.locked||!D)return false;
+  const revision=D.revision,book=D.bookId,salt=toB64(vault.salt),generation=vault.generation;
   const env=await envelopeFor(F.clone(D),fileEnvelope.fileId);
+  if(generation!==vault.generation||vault.locked||!D)return false;
   const ciphertext=assertCiphertext(env);
   const next=expected+1;
   const {data,error}=await forecastSupabase.from('vaults').update({ciphertext,version:next}).eq('user_id',vault.userId).eq('version',expected).select('version').maybeSingle();
@@ -964,6 +971,7 @@ async function saveCloud(){
   }
   const savedVersion=vaultVersion(data.version);
   if(!savedVersion)throw Error('The encrypted vault version was not returned.');
+  if(generation!==vault.generation||vault.locked||!D)return false;
   vault.remoteVersion=savedVersion;
   const sameSnapshot=!!(D&&D.revision===revision&&D.bookId===book&&toB64(vault.salt)===salt);
   if(sameSnapshot){vault.envelope=env;vault.candidate=env;fileEnvelope=env;vault.encryptionError=''}
