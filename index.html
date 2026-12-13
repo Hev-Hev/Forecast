@@ -452,7 +452,7 @@ const kindNames={income:'Income / included in tithe',expense:'Expense / reduces 
 /* Build exports from the untouched startup DOM, never from unlocked financial views. */
 const APP_TEMPLATE=('<!doctype html>\n'+document.documentElement.outerHTML).replace(/(<script id="forecast-seed" type="application\/json">)[\s\S]*?(<\/script>)/,(_,start,end)=>start+'{}'+end);
 let fileEnvelope=null,loadError='',storageOK=true,conflict=false,D=null,cacheKey='';
-const vault={key:null,salt:null,locked:true,envelope:null,candidate:null,original:null,pending:0,writeChain:Promise.resolve(),generation:0,session:0,busy:false,exporting:false,cacheRaw:null,usingDraft:false,sourceIsSetup:false,sourceSavedAt:null,encryptionError:'',mode:'unlock',cloud:false,remoteVersion:0,userId:'',email:'',accountMode:'signin'};
+const vault={key:null,salt:null,locked:true,envelope:null,candidate:null,original:null,pending:0,writeChain:Promise.resolve(),generation:0,session:0,epoch:0,busy:false,exporting:false,cacheRaw:null,usingDraft:false,sourceIsSetup:false,sourceSavedAt:null,encryptionError:'',mode:'unlock',cloud:false,remoteVersion:0,userId:'',email:'',accountMode:'signin'};
 var forecastSupabase=null;
 let UI={view:'overview',year:2027,month:0,ledgerMode:'calendar',txTab:'entries',search:'',filterType:'all',filterCat:'all',filterStatus:'all',scope:'month',planningTab:'goals',expandedYears:new Set()},modalSubmit=null,toastTimer=null,entryContext=null,sessionSavedHTML=false,occurrenceWindow=null;
 let lastSavedState='',dirty=false;
@@ -911,7 +911,7 @@ async function loadCloudVault(){
 }
 async function enterSession(session){
  if(!session?.user?.id)throw Error('Sign-in did not return an account.');
- conflict=false;
+ vault.epoch++;conflict=false;
  vault.userId=session.user.id;vault.email=session.user.email||'';vault.cloud=true;
  $('authPassword').value='';$('authConfirm').value='';
  document.body.classList.remove('needs-auth');
@@ -940,6 +940,7 @@ async function signOutAccount(){
  clearOpenBudget();
  $('saveStatus').textContent='';
  if(vault.cloud)$('forecast-seed').textContent='{}';
+ vault.epoch++;
  vault.key=null;vault.salt=null;vault.locked=true;vault.userId='';vault.email='';vault.remoteVersion=0;
  vault.candidate=null;vault.envelope=null;
  D=null;dirty=false;conflict=false;lastSavedState='';saveRequested=null;
@@ -958,14 +959,14 @@ async function saveCloud(){
  try{
   await vault.writeChain;
   if(vault.locked||!D)return false;
-  const revision=D.revision,book=D.bookId,salt=toB64(vault.salt),generation=vault.generation,session=vault.session,userId=vault.userId;
+  const revision=D.revision,book=D.bookId,salt=toB64(vault.salt),generation=vault.generation,session=vault.session,epoch=vault.epoch,userId=vault.userId;
   const env=await envelopeFor(F.clone(D),fileEnvelope.fileId);
   if(generation!==vault.generation||vault.locked||!D)return false;
   const ciphertext=assertCiphertext(env);
   const next=expected+1;
   const {data,error}=await forecastSupabase.from('vaults').update({ciphertext,version:next}).eq('user_id',userId).eq('version',expected).select('version').maybeSingle();
   const savedVersion=vaultVersion(data?.version);
-  if(savedVersion&&vault.userId===userId&&savedVersion>vault.remoteVersion)vault.remoteVersion=savedVersion;
+  if(savedVersion&&vault.epoch===epoch&&vault.userId===userId&&savedVersion>vault.remoteVersion)vault.remoteVersion=savedVersion;
   if(vault.session!==session||vault.locked||!vault.userId)return false;
   if(error)throw Error(safeSupabaseMessage(error));
   if(!data){
