@@ -769,12 +769,11 @@ async function lockBudget({automatic=false,activity=lastActivity}={}){
    vault.envelope=env;fileEnvelope=env;vault.encryptionError='';
    if(!automatic)writeEncryptedCache(env);
   }
-  stopIdleTimer();dismissIdle(false);hideChartTip();if($('modal').open)closeModal();$('modalBody').replaceChildren();$('modalFooter').replaceChildren();
-  clearTimeout(toastTimer);$('toast').textContent='';$('toast').classList.remove('show');
+  stopIdleTimer();dismissIdle(false);
   vault.key=null;vault.salt=null;vault.locked=true;vault.generation++;vault.candidate=vault.envelope;
   D=null;lastSavedState='';projectionCache=null;annualCache=null;entryContext=null;occurrenceWindow=null;modalSubmit=null;saveRequested=null;
-  UI.search='';$('viewRoot').replaceChildren();$('navigation').replaceChildren();$('mobileNav').replaceChildren();$('yearSelect').replaceChildren();$('monthSelect').replaceChildren();
-  $('importFile').value='';$('vaultMigration').hidden=true;$('storageWarning').hidden=true;$('saveStatus').textContent='Locked';
+  clearOpenBudget();
+  $('saveStatus').textContent='Locked';
   $('forecast-seed').textContent=safeEnvelopeJSON(vault.envelope);
   showGate({notice:automatic?(vault.cloud?'Automatically locked after 15 minutes. Enter your vault passphrase to continue.':'Automatically locked after 15 minutes of inactivity. Enter your password to continue.'):dirty?(vault.cloud?'Locked. Unsaved changes are not in the encrypted vault yet. Unlock and save before closing.':'Locked. Your changes remain in an encrypted draft. Save encrypted HTML after unlocking to keep a portable copy.'):(vault.cloud?'Locked. Enter your vault passphrase to continue.':'Locked. Enter your password to continue.')});
   return true;
@@ -918,10 +917,22 @@ async function enterSession(session){
  try{await loadCloudVault()}
  catch(err){showGate({fatal:err.message||'The encrypted vault could not be read.'})}
 }
+function clearOpenBudget(){
+ hideChartTip();if($('modal').open)closeModal();$('modalBody').replaceChildren();$('modalFooter').replaceChildren();
+ clearTimeout(toastTimer);$('toast').textContent='';$('toast').classList.remove('show');
+ UI.search='';$('viewRoot').replaceChildren();$('navigation').replaceChildren();$('mobileNav').replaceChildren();
+ $('yearSelect').replaceChildren();$('monthSelect').replaceChildren();
+ $('eyebrow').textContent='';$('pageTitle').textContent='';$('pageSubtitle').textContent='';$('crumb').textContent='Monthly';
+ $('importFile').value='';$('vaultMigration').hidden=true;$('storageWarning').hidden=true;$('storageWarning').textContent='';
+ projectionCache=null;annualCache=null;
+}
 async function signOutAccount(){
- if(D&&dirty&&!confirm('Sign out without saving the latest changes to your encrypted vault?'))return;
+ if(dirty&&!confirm('Sign out without saving the latest changes to your encrypted vault?'))return;
  try{await forecastSupabase?.auth?.signOut()}catch(e){try{await forecastSupabase?.auth?.signOut({scope:'local'})}catch(err){/* Local vault state is cleared below either way. */}}
- stopIdleTimer();if($('modal').open)closeModal();if($('idleNotice').open)$('idleNotice').close();
+ stopIdleTimer();if($('idleNotice').open)$('idleNotice').close();
+ clearOpenBudget();
+ $('saveStatus').textContent='';
+ if(vault.cloud)$('forecast-seed').textContent='{}';
  vault.key=null;vault.salt=null;vault.locked=true;vault.userId='';vault.email='';vault.remoteVersion=0;
  vault.candidate=null;vault.envelope=null;vault.generation++;
  D=null;dirty=false;conflict=false;lastSavedState='';saveRequested=null;
@@ -953,9 +964,11 @@ async function saveCloud(){
   }
   const savedVersion=vaultVersion(data.version);
   if(!savedVersion)throw Error('The encrypted vault version was not returned.');
-  vault.remoteVersion=savedVersion;vault.envelope=env;vault.candidate=env;fileEnvelope=env;vault.encryptionError='';
+  vault.remoteVersion=savedVersion;
+  const sameSnapshot=!!(D&&D.revision===revision&&D.bookId===book&&toB64(vault.salt)===salt);
+  if(sameSnapshot){vault.envelope=env;vault.candidate=env;fileEnvelope=env;vault.encryptionError=''}
   if(savedVersion!==next)throw Error('The encrypted vault was written, but its version did not match. Save again before closing.');
-  if(D&&D.revision===revision&&D.bookId===book&&toB64(vault.salt)===salt){saveRequested={revision,book,salt};sessionSavedHTML=true;dirty=false}
+  if(sameSnapshot){saveRequested={revision,book,salt};sessionSavedHTML=true;dirty=false}
   status();toast('Encrypted vault saved. Only ciphertext was sent.');
   return !!(D&&!dirty&&saveMatches());
  }finally{vault.exporting=false;status();noteActivity()}
