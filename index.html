@@ -911,6 +911,7 @@ async function loadCloudVault(){
 }
 async function enterSession(session){
  if(!session?.user?.id)throw Error('Sign-in did not return an account.');
+ conflict=false;
  vault.userId=session.user.id;vault.email=session.user.email||'';vault.cloud=true;
  $('authPassword').value='';$('authConfirm').value='';
  document.body.classList.remove('needs-auth');
@@ -957,24 +958,25 @@ async function saveCloud(){
  try{
   await vault.writeChain;
   if(vault.locked||!D)return false;
-  const revision=D.revision,book=D.bookId,salt=toB64(vault.salt),generation=vault.generation,session=vault.session;
+  const revision=D.revision,book=D.bookId,salt=toB64(vault.salt),generation=vault.generation,session=vault.session,userId=vault.userId;
   const env=await envelopeFor(F.clone(D),fileEnvelope.fileId);
   if(generation!==vault.generation||vault.locked||!D)return false;
   const ciphertext=assertCiphertext(env);
   const next=expected+1;
-  const {data,error}=await forecastSupabase.from('vaults').update({ciphertext,version:next}).eq('user_id',vault.userId).eq('version',expected).select('version').maybeSingle();
-  if(vault.session!==session)return false;
+  const {data,error}=await forecastSupabase.from('vaults').update({ciphertext,version:next}).eq('user_id',userId).eq('version',expected).select('version').maybeSingle();
+  const savedVersion=vaultVersion(data?.version);
+  if(savedVersion&&vault.userId===userId&&savedVersion>vault.remoteVersion)vault.remoteVersion=savedVersion;
+  if(vault.session!==session||vault.locked||!vault.userId)return false;
   if(error)throw Error(safeSupabaseMessage(error));
   if(!data){
    const current=await forecastSupabase.from('vaults').select('version').eq('user_id',vault.userId).maybeSingle();
    if(current.error)throw Error(safeSupabaseMessage(current.error));
+   if(vault.session!==session||vault.locked||!vault.userId)return false;
    if(current.data&&vaultVersion(current.data.version)!==expected){conflict=true;throw Error('A newer encrypted copy is already saved from another device. This device did not overwrite it. Download a backup of this copy, then reload to open the newer vault.')}
    throw Error('The encrypted vault could not be saved. Reload and try again.');
   }
-  const savedVersion=vaultVersion(data.version);
   if(!savedVersion)throw Error('The encrypted vault version was not returned.');
-  if(vault.session===session&&vault.userId)vault.remoteVersion=savedVersion;
-  if(generation!==vault.generation||vault.locked||!D)return false;
+  if(generation!==vault.generation||!D)return false;
   const sameSnapshot=!!(D&&D.revision===revision&&D.bookId===book&&toB64(vault.salt)===salt);
   if(sameSnapshot){vault.envelope=env;vault.candidate=env;fileEnvelope=env;vault.encryptionError=''}
   if(savedVersion!==next)throw Error('The encrypted vault was written, but its version did not match. Save again before closing.');
