@@ -452,7 +452,7 @@ const kindNames={income:'Income / included in tithe',expense:'Expense / reduces 
 /* Build exports from the untouched startup DOM, never from unlocked financial views. */
 const APP_TEMPLATE=('<!doctype html>\n'+document.documentElement.outerHTML).replace(/(<script id="forecast-seed" type="application\/json">)[\s\S]*?(<\/script>)/,(_,start,end)=>start+'{}'+end);
 let fileEnvelope=null,loadError='',storageOK=true,conflict=false,D=null,cacheKey='';
-const vault={key:null,salt:null,locked:true,envelope:null,candidate:null,original:null,pending:0,writeChain:Promise.resolve(),generation:0,busy:false,exporting:false,cacheRaw:null,usingDraft:false,sourceIsSetup:false,sourceSavedAt:null,encryptionError:'',mode:'unlock',cloud:false,remoteVersion:0,userId:'',email:'',accountMode:'signin'};
+const vault={key:null,salt:null,locked:true,envelope:null,candidate:null,original:null,pending:0,writeChain:Promise.resolve(),generation:0,session:0,busy:false,exporting:false,cacheRaw:null,usingDraft:false,sourceIsSetup:false,sourceSavedAt:null,encryptionError:'',mode:'unlock',cloud:false,remoteVersion:0,userId:'',email:'',accountMode:'signin'};
 var forecastSupabase=null;
 let UI={view:'overview',year:2027,month:0,ledgerMode:'calendar',txTab:'entries',search:'',filterType:'all',filterCat:'all',filterStatus:'all',scope:'month',planningTab:'goals',expandedYears:new Set()},modalSubmit=null,toastTimer=null,entryContext=null,sessionSavedHTML=false,occurrenceWindow=null;
 let lastSavedState='',dirty=false;
@@ -932,7 +932,7 @@ function clearOpenBudget(){
 }
 async function signOutAccount(){
  if(dirty&&!confirm('Sign out without saving the latest changes to your encrypted vault?'))return;
- vault.generation++;
+ vault.session++;vault.generation++;
  try{await forecastSupabase?.auth?.signOut()}catch(e){try{await forecastSupabase?.auth?.signOut({scope:'local'})}catch(err){/* Local vault state is cleared below either way. */}}
  vault.generation++;
  stopIdleTimer();if($('idleNotice').open)$('idleNotice').close();
@@ -957,12 +957,13 @@ async function saveCloud(){
  try{
   await vault.writeChain;
   if(vault.locked||!D)return false;
-  const revision=D.revision,book=D.bookId,salt=toB64(vault.salt),generation=vault.generation;
+  const revision=D.revision,book=D.bookId,salt=toB64(vault.salt),generation=vault.generation,session=vault.session;
   const env=await envelopeFor(F.clone(D),fileEnvelope.fileId);
   if(generation!==vault.generation||vault.locked||!D)return false;
   const ciphertext=assertCiphertext(env);
   const next=expected+1;
   const {data,error}=await forecastSupabase.from('vaults').update({ciphertext,version:next}).eq('user_id',vault.userId).eq('version',expected).select('version').maybeSingle();
+  if(vault.session!==session)return false;
   if(error)throw Error(safeSupabaseMessage(error));
   if(!data){
    const current=await forecastSupabase.from('vaults').select('version').eq('user_id',vault.userId).maybeSingle();
@@ -972,7 +973,7 @@ async function saveCloud(){
   }
   const savedVersion=vaultVersion(data.version);
   if(!savedVersion)throw Error('The encrypted vault version was not returned.');
-  if(vault.userId)vault.remoteVersion=savedVersion;
+  if(vault.session===session&&vault.userId)vault.remoteVersion=savedVersion;
   if(generation!==vault.generation||vault.locked||!D)return false;
   const sameSnapshot=!!(D&&D.revision===revision&&D.bookId===book&&toB64(vault.salt)===salt);
   if(sameSnapshot){vault.envelope=env;vault.candidate=env;fileEnvelope=env;vault.encryptionError=''}
