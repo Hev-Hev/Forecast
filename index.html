@@ -480,7 +480,7 @@ const includedNote='Includes one-off entries and active recurring dates automati
 const categoryOptions=(value='other',all=false)=>`${all?'<option value="all">All categories</option>':''}${opts(D.categories.filter(c=>!c.archived||c.id===value).map(c=>[c.id,c.name+(c.archived?' (archived)':'')]),value)}`;
 const typeOptions=(value='expense',all=false)=>`${all?'<option value="all">All entry types</option>':''}${opts(D.types.filter(t=>!t.archived||t.id===value).map(t=>[t.id,t.name+(t.archived?' (archived)':'')]),value)}`;
 /* Encrypted persistence is defined with the vault below. */
-function mutate(fn,message){if(vault.locked||!D)throw Error('Unlock Forecast first.');if(vault.busy)throw Error('Wait for the password operation to finish.');const before=F.clone(D);try{if(conflict)throw Error(vault.cloud?'A newer encrypted vault is already saved. Download a backup, then reload.':'Another tab changed this file. Save an HTML copy of this tab, then reload before editing.');fn();F.validate(D);D.revision++;D.updatedAt=new Date().toISOString();dirty=true;sessionSavedHTML=false;lastSavedState=JSON.stringify(before);persist();render();if(message)toast(message)}catch(e){D=before;throw e}}
+function mutate(fn,message){if(vault.locked||!D)throw Error('Unlock Forecast first.');if(vault.busy)throw Error('Wait for the password operation to finish.');const before=F.clone(D);try{if(conflict)throw Error(vault.cloud?'A newer encrypted vault is already saved. Download a backup, then reload.':'Another tab changed this file. Save an HTML copy of this tab, then reload before editing.');fn();F.validate(D);D.revision++;D.updatedAt=new Date().toISOString();dirty=true;sessionSavedHTML=false;lastSavedState=JSON.stringify(before);persist();render();if(message)toast(message)}catch(e){D=before;syncAccentFromVault();throw e}}
 /* Encrypted draft status is defined with the vault below. */
 function toast(s){clearTimeout(toastTimer);$('toast').textContent=s;$('toast').classList.add('show');toastTimer=setTimeout(()=>$('toast').classList.remove('show'),4200)}
 const nav=[['overview','Overview','overview'],['transactions','Transactions','transactions'],['budgets','Budgets','budgets'],['future','Future forecast','year'],['assets','Assets & balances','wallet'],['year','Year overview','calendar'],['planning','Planning','planning'],['settings','Settings','settings']];
@@ -1116,7 +1116,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='modalForm')return;const
  else{const rate=Number(fd.get('taxRate'));if(String(fd.get('taxRate')).trim()===''||!Number.isFinite(rate)||rate<0||rate>100)throw Error('Enter an effective rate between 0 and 100.');const t={income:F.cents(fd.get('taxIncome')),rate,paid:F.cents(fd.get('taxPaid')),future:F.cents(fd.get('taxFuture'))};mutate(()=>D.tax[UI.year]=t,'Tax assumptions saved for '+UI.year+'.')}
  }catch(err){const out=$(form.id==='workspaceForm'?'workspaceError':'taxError');out.hidden=false;out.textContent=err.message}});
 $('importFile').addEventListener('change',async e=>{try{await importFile(e.target.files[0])}catch(err){toast('Could not open this file: '+err.message)}});
-window.addEventListener('storage',e=>{if(e.key===ACCENT_KEY){applyAccent(e.newValue||'#39ed82');return}if((e.key!==cacheKey&&e.key!==null)||e.newValue===vault.cacheRaw)return;if(vault.locked){if(e.newValue){try{vault.candidate=validateEnvelope(JSON.parse(e.newValue));vault.usingDraft=true;vault.cacheRaw=e.newValue;dirty=true;showGate({notice:'An encrypted draft was updated in another tab. Enter its password to continue.'})}catch(err){gateError('Another tab changed the browser draft. Reopen a saved HTML copy.')}}return}conflict=true;status();toast('Another tab changed the encrypted draft. Save this tab as HTML, then reload.');});
+window.addEventListener('storage',e=>{if(e.key===ACCENT_KEY){if(vault.locked)applyAccent(e.newValue||'#39ed82');return}if((e.key!==cacheKey&&e.key!==null)||e.newValue===vault.cacheRaw)return;if(vault.locked){if(e.newValue){try{vault.candidate=validateEnvelope(JSON.parse(e.newValue));vault.usingDraft=true;vault.cacheRaw=e.newValue;dirty=true;showGate({notice:'An encrypted draft was updated in another tab. Enter its password to continue.'})}catch(err){gateError('Another tab changed the browser draft. Reopen a saved HTML copy.')}}return}conflict=true;status();toast('Another tab changed the encrypted draft. Save this tab as HTML, then reload.');});
 window.addEventListener('beforeunload',e=>{if(dirty||vault.pending||vault.encryptionError){e.preventDefault();e.returnValue=''}});
 $('vaultForm').addEventListener('submit',submitVault);
 $('vaultShow').addEventListener('change',e=>{const t=e.target.checked?'text':'password';$('vaultPassword').type=t;$('vaultConfirm').type=t});
@@ -1166,7 +1166,7 @@ function renderChrome(){
  if($('localBackup'))$('localBackup').hidden=!vault.cloud;
  status();
 }
-function render(){if(vault.locked||!D)return;hideChartTip();renderChrome();try{$('viewRoot').innerHTML=({overview:()=>dashboardView('month'),transactions:()=>dashboardView('month'),year:()=>dashboardView('year'),future:()=>dashboardView('future'),budgets:rainBudgetView,assets:assetsView,investments:investmentView,planning:planningView,settings:rainSettingsView})[UI.view]();if(UI.view==='settings')void paintAllowlist()}catch(e){$('viewRoot').innerHTML=`<div class="notice" role="alert">${E(e.message)}</div>`}}
+function render(){if(vault.locked||!D)return;syncAccentFromVault();hideChartTip();renderChrome();try{$('viewRoot').innerHTML=({overview:()=>dashboardView('month'),transactions:()=>dashboardView('month'),year:()=>dashboardView('year'),future:()=>dashboardView('future'),budgets:rainBudgetView,assets:assetsView,investments:investmentView,planning:planningView,settings:rainSettingsView})[UI.view]();if(UI.view==='settings')void paintAllowlist()}catch(e){$('viewRoot').innerHTML=`<div class="notice" role="alert">${E(e.message)}</div>`}}
 function navigate(view){if(!RAIN_TITLES[view])return;if(view==='transactions')view='overview';if(UI.followClock&&['overview','year','future'].includes(view))Object.assign(UI,todayPeriod());if(view!==UI.view){resetList();UI.chartCategory='all'}UI.view=view;render();window.scrollTo({top:0,behavior:'instant'})}
 function periodNav(p){const min=UI.year<=2000&&(p.kind!=='month'||UI.month===0),max=UI.year>=2199&&(p.kind!=='month'||UI.month===11),detail=p.kind==='month'?'DAILY TOTALS':p.kind==='year'?'JANUARY – DECEMBER':'FIVE-YEAR OUTLOOK';return `<div class="period-nav"><button class="period-arrow" data-action="rain-prev" aria-label="Previous ${p.kind==='month'?'month':'year'}" ${min?'disabled':''}>${icon('left')}</button><div class="period-title"><strong>${E(p.title)}</strong><small>${detail}</small><button class="text-btn" data-action="rain-today">Today</button></div><button class="period-arrow" data-action="rain-next" aria-label="Next ${p.kind==='month'?'month':'year'}" ${max?'disabled':''}>${icon('right')}</button></div>`}
 function periodMove(delta){UI.followClock=false;if(UI.view==='year'||UI.view==='future'||UI.view==='investments'){UI.year=Math.max(2000,Math.min(2199,UI.year+delta))}else{const idx=Math.max(2000*12,Math.min(2199*12+11,UI.year*12+UI.month+delta));UI.year=Math.floor(idx/12);UI.month=idx%12}resetList();render()}
@@ -1259,11 +1259,11 @@ function applyAccent(value){
  return hex;
 }
 function bootAccent(){let stored='';try{stored=localStorage.getItem(ACCENT_KEY)||''}catch{}applyAccent(stored||'#39ed82')}
+function syncAccentFromVault(){if(!D||vault.locked||!isHex(D.settings.accent))return;applyAccent(D.settings.accent)}
 function chooseAccent(value){
  const hex=accentHex(value);
- applyAccent(hex);
- if(!D||vault.locked)return;
- if(D.settings.accent&&accentHex(D.settings.accent)===hex){if(UI.view==='settings')render();return}
+ if(!D||vault.locked){applyAccent(hex);return}
+ if(isHex(D.settings.accent)&&accentHex(D.settings.accent)===hex)return;
  mutate(()=>{D.settings.accent=hex},'Accent updated. Income green is unchanged. Save to use this color on your other devices.');
 }
 function accentSettings(){
