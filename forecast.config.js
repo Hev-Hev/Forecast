@@ -1,9 +1,9 @@
-/* Public Forecast connection. Fill these in before the site can sign in.
+/* Public Forecast connection.
    Supabase → Project Settings → API
      url     = Project URL
      anonKey = anon public key
-   Never put the service_role key here. Leave both empty to show the setup screen. */
+   Never put the service_role key here. */
 window.FORECAST_CONFIG = {
-  url: "",
-  anonKey: ""
+  url: "https://tsavdnbjqbjshvuccykg.supabase.co",
+  anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzYXZkbmJqcWJqc2h2dWNjeWtnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxMTg2OTAsImV4cCI6MjExMjY5NDY5MH0.mCGUKgx8OiIJbgBKgGuyagGguDNcWTP0nVx4LYuAHaY"
 };
