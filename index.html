@@ -61,7 +61,13 @@ body:not(.vault-locked) #vaultGate,body:not(.needs-auth) #authGate,body.needs-au
 
 /* Patch: stronger rain, save-button state, graph layout polish, outer labels */
 :root{--save-good:#39ed82;--save-good-bg:#07140b;--save-bad:#ff4f66;--save-bad-bg:#170308;--save-bad-line:#7d1828}
-#saveReminder,.save-state{display:none!important}
+#saveReminder{display:none!important}
+body:not(.cloud-session) .save-state{display:none!important}
+body.cloud-session .save-state{display:inline-flex!important;align-items:center;gap:6px;border:0;background:transparent;color:var(--muted);font:10px var(--mono);letter-spacing:.4px;padding:0 2px;min-height:0;width:auto}
+body.cloud-session .save-state.save-failed{color:var(--red)}
+body.cloud-session #saveHTMLTop,body.cloud-session #localSave{display:none!important}
+.storage-warning:not([hidden]){display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.storage-warning .text-btn{width:auto;min-height:36px;padding:6px 10px}
 #saveHTMLTop{min-width:132px;font-weight:700;letter-spacing:.2px;transition:background .16s,border-color .16s,color .16s,box-shadow .16s}
 #saveHTMLTop.save-clean{color:var(--accent);border-color:var(--accent);background:var(--accent-wash);box-shadow:0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent) inset}
 #saveHTMLTop.save-dirty{color:var(--save-bad);border-color:var(--save-bad-line);background:var(--save-bad-bg);box-shadow:0 0 0 1px rgba(255,79,102,.14) inset}
@@ -220,7 +226,7 @@ body:not(.vault-locked) #vaultGate,body:not(.needs-auth) #authGate,body.needs-au
 <div class="shell" inert=""><aside class="sidebar"><a class="brand" href="#overview" data-view="overview" aria-label="Forecast overview"><svg viewBox="0 0 32 32" aria-hidden="true"><g transform="translate(2 2) scale(1.15)" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16H6a4.5 4.5 0 0 1-.6-8.96A6.5 6.5 0 0 1 18 9a3.5 3.5 0 0 1 0 7h-1M8 18l-1 3m5-3-1 3m5-3-1 3"></path></g></svg><div>Forecast<small>YOUR MONEY. YOUR FUTURE.</small></div></a><div class="edition" id="editionLabel"><span class="tiny-dot"></span>PRIVATE / ENCRYPTED</div><div class="nav-label">YOUR WORKSPACE</div><nav id="navigation" class="nav" aria-label="Main navigation"></nav><div class="sidebar-bottom"><div class="local-card"><span id="shieldIcon"></span><strong style="display:block">A little more clarity.</strong><p id="localCardCopy">Encrypted on this device.<br>The saved copy is ciphertext.</p><button class="text-btn" data-action="save-html" id="localSave" style="margin-top:13px">Save</button><button class="text-btn" data-action="download-backup" id="localBackup" style="display:block;margin-top:6px">Download backup</button></div></div></aside>
 <div class="content-shell"><header class="topbar"><div class="breadcrumb">FORECAST <span>/</span><b id="crumb">Monthly</b></div><div class="header-period" id="headerPeriod" role="group" aria-label="Selected budget period"><button type="button" class="icon-btn compact-period-arrow" id="compactPrev" data-action="rain-prev" aria-label="Previous period"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"></path></svg></button><div class="header-date"><select id="monthSelect" aria-label="Select month"></select><select id="yearSelect" aria-label="Select year"></select><span id="periodSuffix" hidden=""></span></div><button type="button" class="icon-btn compact-period-arrow" id="compactNext" data-action="rain-next" aria-label="Next period"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"></path></svg></button><button type="button" class="text-btn compact-today" data-action="rain-today" id="compactToday">Today</button></div><div class="topbar-actions"><span class="save-state" id="saveState" aria-live="polite"><span class="tiny-dot"></span>File snapshot</span><button class="btn primary" data-action="save-html" id="saveHTMLTop"></button><button class="icon-btn" data-action="lock-budget" aria-label="Lock budget" title="Lock budget" id="lockTop"></button><button class="icon-btn" data-view="settings" aria-label="Settings" title="Settings" id="settingsTop"></button></div></header>
 <button type="button" class="floating-add" data-action="add-entry" id="globalAdd" aria-label="Add transaction" title="Add transaction"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
-<main id="main" class="main" tabindex="-1"><div class="page-heading" id="pageHeading"><div class="heading-copy"><div class="eyebrow" id="eyebrow"></div><h1 id="pageTitle"></h1><p class="subtitle" id="pageSubtitle"></p></div><div hidden=""><button class="icon-btn" id="prevMonth" aria-label="Previous month"></button><button class="icon-btn" id="nextMonth" aria-label="Next month"></button><button class="btn primary" id="addTop"></button></div></div><div id="vaultMigration" class="notice vault-banner" hidden=""><strong>Your password is set on this device.</strong> Use Save encrypted HTML to create the protected file you will keep. This original setup file is not rewritten.<br><button class="btn small primary" data-action="save-html">Save encrypted HTML now</button></div><div id="storageWarning" class="storage-warning" role="alert" hidden=""></div><div id="saveReminder" class="save-strip" hidden="" role="status"><div><strong>File save reminder</strong> <span id="saveReminderText"></span></div><div class="button-row"><button class="btn small" data-action="save-html">Save Forecast.html</button><button class="btn small" data-action="rain-confirm-save" id="confirmSave" hidden="">Confirm saved</button></div></div><div id="viewRoot"></div><footer class="footer"><span><span class="tiny-dot"></span><span id="saveStatus">Local working copy</span></span><span>FORECAST / RAIN EDITION / 05</span></footer></main></div></div>
+<main id="main" class="main" tabindex="-1"><div class="page-heading" id="pageHeading"><div class="heading-copy"><div class="eyebrow" id="eyebrow"></div><h1 id="pageTitle"></h1><p class="subtitle" id="pageSubtitle"></p></div><div hidden=""><button class="icon-btn" id="prevMonth" aria-label="Previous month"></button><button class="icon-btn" id="nextMonth" aria-label="Next month"></button><button class="btn primary" id="addTop"></button></div></div><div id="vaultMigration" class="notice vault-banner" hidden=""><strong>Your password is set on this device.</strong> Use Save encrypted HTML to create the protected file you will keep. This original setup file is not rewritten.<br><button class="btn small primary" data-action="save-html">Save encrypted HTML now</button></div><div id="storageWarning" class="storage-warning" role="alert" hidden=""><span id="storageWarningText"></span><button type="button" class="text-btn" id="saveRetry" hidden="">Try again</button></div><div id="saveReminder" class="save-strip" hidden="" role="status"><div><strong>File save reminder</strong> <span id="saveReminderText"></span></div><div class="button-row"><button class="btn small" data-action="save-html">Save Forecast.html</button><button class="btn small" data-action="rain-confirm-save" id="confirmSave" hidden="">Confirm saved</button></div></div><div id="viewRoot"></div><footer class="footer"><span><span class="tiny-dot"></span><span id="saveStatus">Local working copy</span></span><span>FORECAST / RAIN EDITION / 05</span></footer></main></div></div>
 <nav id="mobileNav" class="mobile-nav" aria-label="Mobile navigation" inert=""></nav>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><div><div class="eyebrow">FORECAST / LOCAL EDITION</div><h2 id="modalTitle"></h2></div><button class="icon-btn" data-action="close-modal" id="closeIcon" aria-label="Close dialog"></button></div><form id="modalForm" novalidate=""><div class="modal-body"><div id="modalBody"></div><p id="modalError" class="form-error" role="alert" hidden=""></p></div><div id="modalFooter" class="modal-footer"></div></form></dialog>
 <dialog id="idleNotice" aria-labelledby="idleTitle" aria-describedby="idleMessage"><div class="idle-lock-symbol" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"></rect><path d="M8 10V6a4 4 0 0 1 8 0v4m-4 5v2"></path></svg></div><h2 id="idleTitle">Save before locking</h2><p id="idleMessage" role="status">Forecast has been inactive for 15 minutes. Save your HTML file before it can be locked.</p><div class="idle-actions"><button type="button" class="btn" id="idleContinue">Continue working</button><button type="button" class="btn primary" id="idleSave">Save HTML</button><button type="button" class="btn primary" id="idleLock" hidden="">File saved — lock now</button></div></dialog>
@@ -453,7 +459,7 @@ const kindNames={income:'Income / included in tithe',expense:'Expense / reduces 
 /* Build exports from the untouched startup DOM, never from unlocked financial views. */
 const APP_TEMPLATE=('<!doctype html>\n'+document.documentElement.outerHTML).replace(/(<script id="forecast-seed" type="application\/json">)[\s\S]*?(<\/script>)/,(_,start,end)=>start+'{}'+end);
 let fileEnvelope=null,loadError='',storageOK=true,conflict=false,D=null,cacheKey='';
-const vault={key:null,salt:null,locked:true,envelope:null,candidate:null,original:null,pending:0,writeChain:Promise.resolve(),generation:0,session:0,epoch:0,busy:false,exporting:false,cacheRaw:null,usingDraft:false,sourceIsSetup:false,sourceSavedAt:null,encryptionError:'',mode:'unlock',cloud:false,remoteVersion:0,userId:'',email:'',accountMode:'signin'};
+const vault={key:null,salt:null,locked:true,envelope:null,candidate:null,original:null,pending:0,writeChain:Promise.resolve(),generation:0,session:0,epoch:0,busy:false,exporting:false,cacheRaw:null,usingDraft:false,sourceIsSetup:false,sourceSavedAt:null,encryptionError:'',saveError:'',cloudSaveTimer:null,saveRetryUsed:false,mode:'unlock',cloud:false,remoteVersion:0,userId:'',email:'',accountMode:'signin'};
 var forecastSupabase=null;
 let UI={view:'overview',year:2027,month:0,ledgerMode:'calendar',txTab:'entries',search:'',filterType:'all',filterCat:'all',filterStatus:'all',scope:'month',planningTab:'goals',expandedYears:new Set()},modalSubmit=null,toastTimer=null,entryContext=null,sessionSavedHTML=false,occurrenceWindow=null;
 let lastSavedState='',dirty=false;
@@ -480,7 +486,7 @@ const includedNote='Includes one-off entries and active recurring dates automati
 const categoryOptions=(value='other',all=false)=>`${all?'<option value="all">All categories</option>':''}${opts(D.categories.filter(c=>!c.archived||c.id===value).map(c=>[c.id,c.name+(c.archived?' (archived)':'')]),value)}`;
 const typeOptions=(value='expense',all=false)=>`${all?'<option value="all">All entry types</option>':''}${opts(D.types.filter(t=>!t.archived||t.id===value).map(t=>[t.id,t.name+(t.archived?' (archived)':'')]),value)}`;
 /* Encrypted persistence is defined with the vault below. */
-function mutate(fn,message){if(vault.locked||!D)throw Error('Unlock Forecast first.');if(vault.busy)throw Error('Wait for the password operation to finish.');const before=F.clone(D);try{if(conflict)throw Error(vault.cloud?'A newer encrypted vault is already saved. Download a backup, then reload.':'Another tab changed this file. Save an HTML copy of this tab, then reload before editing.');fn();F.validate(D);D.revision++;D.updatedAt=new Date().toISOString();dirty=true;sessionSavedHTML=false;lastSavedState=JSON.stringify(before);persist();render();if(message)toast(message)}catch(e){D=before;syncAccentFromVault();throw e}}
+function mutate(fn,message){if(vault.locked||!D)throw Error('Unlock Forecast first.');if(vault.busy)throw Error('Wait for the password operation to finish.');const before=F.clone(D);try{if(conflict)throw Error(vault.cloud?'A newer encrypted vault is already saved. Download a backup, then reload.':'Another tab changed this file. Save an HTML copy of this tab, then reload before editing.');fn();F.validate(D);D.revision++;D.updatedAt=new Date().toISOString();dirty=true;sessionSavedHTML=false;lastSavedState=JSON.stringify(before);persist();if(vault.cloud)scheduleCloudSave();render();if(message)toast(message)}catch(e){D=before;syncAccentFromVault();throw e}}
 /* Encrypted draft status is defined with the vault below. */
 function toast(s){clearTimeout(toastTimer);$('toast').textContent=s;$('toast').classList.add('show');toastTimer=setTimeout(()=>$('toast').classList.remove('show'),4200)}
 const nav=[['overview','Overview','overview'],['transactions','Transactions','transactions'],['budgets','Budgets','budgets'],['future','Future forecast','year'],['assets','Assets & balances','wallet'],['year','Year overview','calendar'],['planning','Planning','planning'],['settings','Settings','settings']];
@@ -503,7 +509,7 @@ function assetsView(){const date=F.monthEnd(monthKey()),cash={amount:selectedMon
 function planningView(){return `<div class="toolbar"><div class="segmented"><button data-action="planning-tab" data-id="goals" class="${UI.planningTab==='goals'?'active':''}">Savings goals</button><button data-action="planning-tab" data-id="tax" class="${UI.planningTab==='tax'?'active':''}">Tax estimate</button></div></div>`+(UI.planningTab==='tax'?taxView():panel('Give your money a purpose.','Manual goals do not move money or add to net worth.',D.goals.length?D.goals.map(g=>`<div class="rule-card"><div class="split"><h3>${E(g.name)}</h3>${button('edit-goal','Edit','edit','tiny',g.id)}</div><div class="split"><span class="mono green">${money(g.saved)}</span><span>of ${money(g.target)}</span></div><div class="track"><span style="width:${Math.min(100,g.saved/g.target*100)}%"></span></div><p class="helper" style="margin-top:9px">${Math.round(g.saved/g.target*100)}% complete / ${money(Math.max(0,g.target-g.saved))} remaining</p></div>`).join(''):empty('Something worth saving for.','Keep track of progress without counting the same money twice.','add-goal','Add a goal','planning'),button('add-goal','Add goal','plus','small')))}
 function taxView(){const t=D.tax[UI.year],estimate=t?Math.round(t.income*t.rate/100):0,balance=t?estimate-t.paid-t.future:0;return `<div class="notice" style="margin-bottom:18px">An optional planning calculator, not a tax return. You supply projected taxable income and a combined effective rate. No tax brackets, credits, deductions, or jurisdiction-specific rules are built in. Net paycheck deposits are not taxable income. These assumptions do not add spending or alter the forecast.</div><div class="grid-equal">${panel(`${UI.year} assumptions`,'Separate assumptions are saved for each year.',`<form id="taxForm" class="settings-form">${field('taxIncome','Projected taxable income ($)',t?(t.income/100).toFixed(2):'',{decimal:true})}${field('taxRate','Assumed combined effective tax rate (%)',t?.rate??'',{type:'number',step:'.01',min:0,max:100})}<div class="field-row">${field('taxPaid','Tax already paid / withheld ($)',t?(t.paid/100).toFixed(2):'0.00',{decimal:true})}${field('taxFuture','Expected remaining payments ($)',t?(t.future/100).toFixed(2):'0.00',{decimal:true})}</div><p id="taxError" class="form-error" hidden></p><button class="btn primary" type="submit">Save assumptions</button></form>`)}${panel(t?'Your planning estimate':'No estimate yet','Calculated only from your inputs.',t?`<p class="helper">${balance>0?'Potential amount still to cover':balance<0?'Potential excess payments':'Estimated payments match estimated tax'}</p><div class="metric green" style="margin:14px 0">${money(Math.abs(balance))}</div><div class="row-details"><span>Estimated total tax</span><b>${money(estimate)}</b></div><div class="row-details"><span>Paid or withheld</span><b>${money(t.paid)}</b></div><div class="row-details"><span>Remaining payments</span><b>${money(t.future)}</b></div><p class="section-note">This is a planning assumption, not a statement of what you owe. No preset tax rate is supplied.</p>`:empty('Use your own assumptions.','No tax estimate appears until you enter the inputs.','','','planning'))}</div>`}
 function cloudSecurityPanel(){
- return panel('Encrypted vault','The login opens your account. The passphrase opens the budget.',`<div class="notice"><strong>Save</strong> encrypts on this device and writes ciphertext to your vault. <strong>Download backup</strong> writes an offline Forecast.html that opens with the same passphrase. <strong>Import my old file</strong> reads a Forecast.html backup in this browser, then you save it into the vault.</div><div class="settings-buttons">${button('save-html','Save encrypted vault','backup','primary')}${button('download-backup','Download backup','backup','')}${button('import','Import my old file','folder','')}</div><p class="section-note">Import replaces this vault's records after you confirm. It does not merge. Download backup does not mark the vault saved.</p><div class="row-details"><span>Saved entries / schedules</span><b>${D.transactions.length} / ${D.rules.length}</b></div><div class="row-details"><span>Vault version</span><b>${vault.remoteVersion||'—'}</b></div><div class="settings-buttons">${button('change-password','Change vault passphrase','shield','small')}${button('lock-budget','Lock budget','lock','small')}${button('sign-out','Sign out','','small')}</div><p class="helper" style="margin-top:10px">Changing the passphrase re-encrypts on this device only. Save afterward so the stored ciphertext uses the new passphrase. The login password does not change. A forgotten vault passphrase cannot be recovered.</p><details style="margin-top:16px"><summary>Other export options</summary><p class="helper">Encrypted JSON uses your current vault passphrase. Plain JSON and CSV are <strong>not encrypted</strong>; each asks for confirmation before downloading.</p><div class="settings-buttons">${button('encrypted-json','Encrypted JSON','','small')}${button('export-json','Plain JSON (unencrypted)','','small')}${button('export-all-csv','Saved entries CSV (unencrypted)','','small')}</div></details>`)+panel('What Supabase stores','Ciphertext only. One row for this account.',`<ul class="notes"><li><strong>Login password.</strong> It is sent to Supabase to sign in. It is not the vault passphrase.</li><li><strong>Vault passphrase.</strong> It stays in this tab and is never written to Supabase.</li><li><strong>Encrypted row.</strong> Another account cannot read or write it.</li><li><strong>Version check.</strong> Saving fails instead of letting an older device overwrite a newer vault.</li><li><strong>No passphrase recovery.</strong> If you forget it, the ciphertext cannot be opened.</li></ul>`);
+ return panel('Encrypted vault','The login opens your account. The passphrase opens the budget.',`<div class="notice">Edits are encrypted on this device and written to your vault in the background. Switching views, months, or charts does not. <strong>Download backup</strong> writes an offline Forecast.html that opens with the same passphrase. <strong>Import my old file</strong> reads a Forecast.html backup in this browser, then stores that budget in the vault.</div><div class="settings-buttons">${button('download-backup','Download backup','backup','')}${button('import','Import my old file','folder','')}</div><p class="section-note">Import replaces this vault's records after you confirm. It does not merge. The replacement is saved in the background. Download backup does not write the vault.</p><div class="row-details"><span>Saved entries / schedules</span><b>${D.transactions.length} / ${D.rules.length}</b></div><div class="row-details"><span>Vault version</span><b>${vault.remoteVersion||'—'}</b></div><div class="settings-buttons">${button('change-password','Change vault passphrase','shield','small')}${button('lock-budget','Lock budget','lock','small')}${button('sign-out','Sign out','','small')}</div><p class="helper" style="margin-top:10px">Changing the passphrase re-encrypts on this device and saves the new ciphertext in the background. The login password does not change. A forgotten vault passphrase cannot be recovered.</p><details style="margin-top:16px"><summary>Other export options</summary><p class="helper">Encrypted JSON uses your current vault passphrase. Plain JSON and CSV are <strong>not encrypted</strong>; each asks for confirmation before downloading.</p><div class="settings-buttons">${button('encrypted-json','Encrypted JSON','','small')}${button('export-json','Plain JSON (unencrypted)','','small')}${button('export-all-csv','Saved entries CSV (unencrypted)','','small')}</div></details>`)+panel('What Supabase stores','Ciphertext only. One row for this account.',`<ul class="notes"><li><strong>Login password.</strong> It is sent to Supabase to sign in. It is not the vault passphrase.</li><li><strong>Vault passphrase.</strong> It stays in this tab and is never written to Supabase.</li><li><strong>Encrypted row.</strong> Another account cannot read or write it.</li><li><strong>Version check.</strong> A background save fails instead of letting an older device overwrite a newer vault.</li><li><strong>No passphrase recovery.</strong> If you forget it, the ciphertext cannot be opened.</li></ul>`);
 }
 function securitySettings(){if(vault.cloud)return cloudSecurityPanel();return panel('Password-protected saves','One password. No account or online service.',`<div class="notice"><strong>Save encrypted HTML</strong> downloads the application with your complete dataset encrypted. The interface code is public; your records, balances, schedules, and settings are not readable in the saved payload.</div><div class="settings-buttons">${button('save-html','Save encrypted HTML','backup','primary')}${button('import','Open saved data','folder','')}</div><p class="section-note">Save the downloaded copy in your private folder, then reopen it to continue. The browser cannot overwrite the file you originally opened. Changes in this tab are only in a file after you save.</p><div class="row-details"><span>Saved entries / schedules</span><b>${D.transactions.length} / ${D.rules.length}</b></div><div class="row-details"><span>Source file snapshot</span><b>${vault.sourceSavedAt?E(new Date(vault.sourceSavedAt).toLocaleString()):'Setup copy'}</b></div><div class="settings-buttons">${button('change-password','Change password','shield','small')}${button('lock-budget','Lock budget','lock','small')}</div><p class="helper" style="margin-top:10px">Change password re-encrypts your budget with a new password. Then use <strong>Save encrypted HTML</strong> and keep that copy; older saved copies still open with the old password.</p><details style="margin-top:16px"><summary>Other export options</summary><p class="helper">Encrypted JSON uses your current password. Plain JSON and CSV are <strong>not encrypted</strong>; each asks for confirmation before downloading. CSV does not contain the whole workspace.</p><div class="settings-buttons">${button('encrypted-json','Encrypted JSON','','small')}${button('export-json','Plain JSON (unencrypted)','','small')}${button('export-all-csv','Saved entries CSV (unencrypted)','','small')}</div></details>`)+panel('Local, with encrypted drafts','Protection without an account system.',`<ul class="notes"><li><strong>No network requests.</strong> Passwords and data are processed locally. No libraries, analytics, or bank connections are loaded.</li><li><strong>Encrypted browser autosave.</strong> Only ciphertext is written by this edition. The password and the session key are never saved. Browser storage remains a convenience, not a backup.</li><li><strong>Only this edition changes.</strong> Older HTML files, legacy browser caches, and plain exports remain readable. Changing your password does not change older snapshots.</li><li><strong>No password recovery.</strong> Keep your password somewhere safe. Locking closes the displayed budget and removes the session key from the application's active state.</li><li><strong>No automatic synchronization.</strong> Two edited files are not merged. Save encrypted HTML regularly, and use the latest copy.</li><li><strong>iPhone file access is unchanged.</strong> Open this file in a browser environment that runs JavaScript and supports Web Crypto, not a static Files preview.</li></ul>`)}
 
@@ -728,7 +734,7 @@ function persist(){
 }
 function finishUnlock(data,key,salt,env,wasSetup=false){
  D=F.validate(data);if(isHex(D.settings.accent))applyAccent(D.settings.accent);vault.key=key;vault.salt=salt;vault.locked=false;vault.envelope=env;vault.candidate=env;fileEnvelope=env;
- vault.generation++;vault.encryptionError='';
+ vault.generation++;vault.encryptionError='';vault.saveError='';
  UI={view:'overview',...todayPeriod(),followClock:true,chartCategory:'all',ledgerPage:0,ledgerMode:'calendar',txTab:'entries',search:'',filterType:'all',filterCat:'all',filterStatus:'all',scope:'month',planningTab:'goals',expandedYears:new Set()};
  lastSavedState=JSON.stringify(D);projectionCache=null;annualCache=null;
  if(vault.original?.data)vault.original=null;
@@ -758,7 +764,11 @@ async function submitVault(e){
  finally{password='';vault.busy=false;if(!vault.locked)return; $('vaultSubmit').disabled=false;$('vaultSubmit').textContent=vault.mode==='setup'?(vault.cloud?'Create encrypted vault':'Set password & open Forecast'):(vault.cloud?'Unlock vault':'Unlock Forecast')}
 }
 async function lockBudget({automatic=false,activity=lastActivity}={}){
- if(vault.locked||vault.busy||vault.exporting)return false;
+ if(vault.locked||vault.busy)return false;
+ if(!automatic&&vault.exporting){try{await htmlExportChain}catch(e){}}
+ if(automatic&&(vault.exporting||vault.cloudSaveTimer||vault.pending||cloudSaveActive))return false;
+ if(!automatic&&vault.cloud&&(dirty||vault.exporting||vault.cloudSaveTimer||cloudSaveActive)){try{await flushCloudSave()}catch(e){vault.saveError=e.message||vault.saveError;status()}}
+ if(vault.cloud&&dirty){if(!vault.saveError)vault.saveError='The latest changes are not in the encrypted vault yet.';status();return false}
  if(automatic&&(dirty||hasUnfinishedForm()||lastActivity!==activity))return false;
  vault.busy=true;
  const generation=vault.generation;
@@ -785,19 +795,25 @@ async function lockBudget({automatic=false,activity=lastActivity}={}){
  }finally{vault.busy=false}
 }
 function changePasswordModal(){
- showModal(vault.cloud?'Change your vault passphrase':'Change your password',`${field('currentPassword','Current passphrase','',{type:'password'})}${field('newPassword','New passphrase','',{type:'password',help:'At least 8 characters. A longer passphrase is better.'})}${field('newPasswordAgain','Confirm new passphrase','',{type:'password'})}<div class="notice">${vault.cloud?'Save afterward so the stored ciphertext uses the new passphrase. The login password does not change. Older downloaded backups keep their previous passphrase.':'Save a new encrypted HTML after changing your password. Previously downloaded files keep their old password; they cannot be changed remotely.'}</div>`,async fd=>{
+ showModal(vault.cloud?'Change your vault passphrase':'Change your password',`${field('currentPassword','Current passphrase','',{type:'password'})}${field('newPassword','New passphrase','',{type:'password',help:'At least 8 characters. A longer passphrase is better.'})}${field('newPasswordAgain','Confirm new passphrase','',{type:'password'})}<div class="notice">${vault.cloud?'The new passphrase is encrypted on this device and saved to your vault in the background. The login password does not change. Older downloaded backups keep their previous passphrase.':'Save a new encrypted HTML after changing your password. Previously downloaded files keep their old password; they cannot be changed remotely.'}</div>`,async fd=>{
   const current=String(fd.get('currentPassword')),next=String(fd.get('newPassword'));checkPassword(next,String(fd.get('newPasswordAgain')));
-  if(vault.busy||vault.exporting)throw Error('Finish the current save first.');vault.busy=true;
+  if(vault.busy||vault.exporting)throw Error('Finish the current save first.');
+  if(vault.cloud){try{await flushCloudSave()}catch(e){vault.saveError=e.message||vault.saveError;status()}if(conflict||dirty||vault.saveError||cloudSaveActive)throw Error(vault.saveError||'Finish the current save first.')}
+  try{await htmlExportChain}catch(e){}
+  if(vault.busy||vault.exporting||vault.locked||!D)throw Error('Finish the current save first.');vault.busy=true;
+  let passphraseChanged=false;
   try{
    await vault.writeChain;await decryptFile(vault.envelope.payload,current);
    const salt=crypto.getRandomValues(new Uint8Array(16)),key=await encryptionKey(next,salt),env=await envelopeFor(F.clone(D),fileEnvelope.fileId,key,salt);
    vault.generation++;vault.key=key;vault.salt=salt;vault.envelope=env;vault.candidate=env;fileEnvelope=env;vault.encryptionError='';
-   $('forecast-seed').textContent=safeEnvelopeJSON(env);writeEncryptedCache(env);dirty=true;sessionSavedHTML=false;closeModal();render();toast(vault.cloud?'Passphrase changed on this device. Save to store the new encrypted copy.':'Password changed for this copy. Save a new encrypted HTML now.');
+   $('forecast-seed').textContent=safeEnvelopeJSON(env);writeEncryptedCache(env);dirty=true;sessionSavedHTML=false;closeModal();render();toast(vault.cloud?'Passphrase changed. The new encrypted copy is being saved.':'Password changed for this copy. Save a new encrypted HTML now.');
+   passphraseChanged=true;
   }finally{vault.busy=false}
+  if(passphraseChanged&&vault.cloud)scheduleCloudSave();
  },{buttonLabel:'Change password'});
  $('currentPassword').autocomplete='current-password';$('newPassword').autocomplete='new-password';$('newPasswordAgain').autocomplete='new-password';
 }
-function encryptedModal(){showModal('Encrypted data backup',`<p class="form-note">This optional JSON backup uses the same password as this budget. It includes your full dataset but not the Forecast application.</p><div class="notice"><strong>Save encrypted HTML</strong> is still the simplest way to save the complete application and your records together.</div>`,async()=>{const v=await encryptedExport();download(JSON.stringify(v),'Forecast-encrypted-'+F.today()+'.json','application/json');closeModal();toast('Encrypted data backup downloaded. It uses your current password.')},{buttonLabel:'Download encrypted JSON'})}
+function encryptedModal(){showModal('Encrypted data backup',`<p class="form-note">This optional JSON backup uses the same password as this budget. It includes your full dataset but not the Forecast application.</p><div class="notice">${vault.cloud?'Your vault already stores the encrypted budget. This download is only a data backup.':'<strong>Save encrypted HTML</strong> is still the simplest way to save the complete application and your records together.'}</div>`,async()=>{const v=await encryptedExport();download(JSON.stringify(v),'Forecast-encrypted-'+F.today()+'.json','application/json');closeModal();toast('Encrypted data backup downloaded. It uses your current password.')},{buttonLabel:'Download encrypted JSON'})}
 const SUPABASE_JS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js';
 let supabaseLoader=null;
 function loadSupabaseFactory(){
@@ -913,7 +929,7 @@ async function loadCloudVault(){
 }
 async function enterSession(session){
  if(!session?.user?.id)throw Error('Sign-in did not return an account.');
- vault.epoch++;conflict=false;
+ vault.epoch++;conflict=false;vault.saveError='';
  vault.userId=session.user.id;vault.email=session.user.email||'';vault.cloud=true;
  $('authPassword').value='';$('authConfirm').value='';
  document.body.classList.remove('needs-auth');
@@ -930,11 +946,14 @@ function clearOpenBudget(){
  UI.search='';$('viewRoot').replaceChildren();$('navigation').replaceChildren();$('mobileNav').replaceChildren();
  $('yearSelect').replaceChildren();$('monthSelect').replaceChildren();
  $('eyebrow').textContent='';$('pageTitle').textContent='';$('pageSubtitle').textContent='';$('crumb').textContent='Monthly';
- $('importFile').value='';$('vaultMigration').hidden=true;$('storageWarning').hidden=true;$('storageWarning').textContent='';
+ $('importFile').value='';$('vaultMigration').hidden=true;$('storageWarning').hidden=true;if($('storageWarningText'))$('storageWarningText').textContent='';if($('saveRetry'))$('saveRetry').hidden=true;
  projectionCache=null;annualCache=null;
 }
 async function signOutAccount(){
- if(dirty&&!confirm('Sign out without saving the latest changes to your encrypted vault?'))return;
+ if(vault.exporting){try{await htmlExportChain}catch(e){}}
+ if(vault.cloud&&!vault.locked&&D&&(dirty||vault.exporting||vault.cloudSaveTimer||cloudSaveActive)){try{await flushCloudSave()}catch(e){vault.saveError=e.message||vault.saveError;status()}}
+ if(dirty&&!confirm('Sign out? The latest changes are not in the encrypted vault yet.'))return;
+ clearTimeout(vault.cloudSaveTimer);vault.cloudSaveTimer=null;
  vault.session++;vault.generation++;
  try{await forecastSupabase?.auth?.signOut()}catch(e){try{await forecastSupabase?.auth?.signOut({scope:'local'})}catch(err){/* Local vault state is cleared below either way. */}}
  vault.generation++;
@@ -945,49 +964,109 @@ async function signOutAccount(){
  vault.epoch++;
  vault.key=null;vault.salt=null;vault.locked=true;vault.userId='';vault.email='';vault.remoteVersion=0;
  vault.candidate=null;vault.envelope=null;
- D=null;dirty=false;conflict=false;lastSavedState='';saveRequested=null;
+ D=null;dirty=false;conflict=false;vault.saveError='';lastSavedState='';saveRequested=null;
  $('vaultPassword').value='';$('vaultConfirm').value='';
  showAuth('form');
 }
-async function saveCloud(){
- if(vault.exporting)return false;
- if(vault.locked||!D)throw Error('Unlock Forecast first.');
- if(vault.busy)throw Error('Finish the current password or lock operation first.');
- if(!forecastSupabase||!vault.userId)throw Error('Sign in again before saving.');
- if(conflict)throw Error('A newer encrypted vault is already saved. Download a backup, then reload. This device will not overwrite it.');
+const CLOUD_SAVE_DELAY=400;
+let cloudSaveChain=Promise.resolve(),cloudSaveActive=0,htmlExportChain=Promise.resolve(),htmlExportTicket=0;
+function scheduleCloudSave(){
+ if(!vault.cloud||vault.locked||!D||conflict)return;
+ vault.saveRetryUsed=false;
+ clearTimeout(vault.cloudSaveTimer);
+ vault.cloudSaveTimer=setTimeout(()=>{vault.cloudSaveTimer=null;void flushCloudSave()},CLOUD_SAVE_DELAY);
+ status();
+}
+function flushCloudSave(){
+ if(!vault.cloud)return Promise.resolve(false);
+ clearTimeout(vault.cloudSaveTimer);vault.cloudSaveTimer=null;
+ cloudSaveActive++;status();
+ const run=cloudSaveChain.then(async()=>{
+  try{
+   const saved=await writeCloudVault();
+   return saved;
+  }catch(e){
+   vault.saveError=e.message||'The encrypted vault could not be saved.';
+   status();
+   if(!conflict&&dirty&&vault.cloud&&!vault.locked&&!vault.saveRetryUsed){
+    vault.saveRetryUsed=true;
+    await new Promise(r=>setTimeout(r,2000));
+    if(!conflict&&dirty&&vault.cloud&&!vault.locked&&!vault.busy){
+     try{return await writeCloudVault()}
+     catch(err){vault.saveError=err.message||vault.saveError;status();return false}
+    }
+   }
+   return false;
+  }finally{cloudSaveActive=Math.max(0,cloudSaveActive-1);status()}
+ });
+ cloudSaveChain=run.then(()=>{},()=>{});
+ return run;
+}
+function noteRemoteVersion(version,epoch,userId){
+ const saved=vaultVersion(version);
+ if(saved&&vault.epoch===epoch&&vault.userId===userId&&saved>vault.remoteVersion)vault.remoteVersion=saved;
+ return saved;
+}
+async function readStoredVault(userId){
+ const current=await forecastSupabase.from('vaults').select('version,ciphertext').eq('user_id',userId).maybeSingle();
+ if(current.error)throw Error(safeSupabaseMessage(current.error));
+ return current.data||null;
+}
+function finishCloudWrite(env,savedVersion,next,revision,book,salt,generation,ciphertextMatched){
+ if(generation!==vault.generation||!D)return false;
+ const sameSnapshot=D.revision===revision&&D.bookId===book&&toB64(vault.salt)===salt;
+ if(sameSnapshot){vault.envelope=env;vault.candidate=env;fileEnvelope=env;vault.encryptionError=''}
+ if(!ciphertextMatched&&savedVersion!==next)throw Error('The encrypted vault was written, but its version did not match. Reload before editing further.');
+ if(sameSnapshot){saveRequested={revision,book,salt};sessionSavedHTML=true;dirty=false;vault.saveError=''}
+ status();
+ return sameSnapshot?true:'retry';
+}
+async function writeCloudSnapshot(){
+ await vault.writeChain;
+ if(vault.locked||!D||conflict||!dirty||vault.busy)return false;
+ const revision=D.revision,book=D.bookId,salt=toB64(vault.salt),generation=vault.generation,session=vault.session,epoch=vault.epoch,userId=vault.userId;
  const expected=vaultVersion(vault.remoteVersion);
  if(!expected)throw Error('This vault has no saved version yet. Reload before saving.');
- vault.exporting=true;status();
- try{
-  await vault.writeChain;
-  if(vault.locked||!D)return false;
-  const revision=D.revision,book=D.bookId,salt=toB64(vault.salt),generation=vault.generation,session=vault.session,epoch=vault.epoch,userId=vault.userId;
-  const env=await envelopeFor(F.clone(D),fileEnvelope.fileId);
-  if(generation!==vault.generation||vault.locked||!D)return false;
-  const ciphertext=assertCiphertext(env);
-  const next=expected+1;
-  const {data,error}=await forecastSupabase.from('vaults').update({ciphertext,version:next}).eq('user_id',userId).eq('version',expected).select('version').maybeSingle();
-  const savedVersion=vaultVersion(data?.version);
-  if(savedVersion&&vault.epoch===epoch&&vault.userId===userId&&savedVersion>vault.remoteVersion)vault.remoteVersion=savedVersion;
-  if(vault.session!==session||vault.locked||!vault.userId)return false;
-  if(error)throw Error(safeSupabaseMessage(error));
-  if(!data){
-   const current=await forecastSupabase.from('vaults').select('version').eq('user_id',vault.userId).maybeSingle();
-   if(current.error)throw Error(safeSupabaseMessage(current.error));
-   if(vault.session!==session||vault.locked||!vault.userId)return false;
-   if(current.data&&vaultVersion(current.data.version)!==expected){conflict=true;throw Error('A newer encrypted copy is already saved from another device. This device did not overwrite it. Download a backup of this copy, then reload to open the newer vault.')}
-   throw Error('The encrypted vault could not be saved. Reload and try again.');
-  }
-  if(!savedVersion)throw Error('The encrypted vault version was not returned.');
-  if(generation!==vault.generation||!D)return false;
-  const sameSnapshot=!!(D&&D.revision===revision&&D.bookId===book&&toB64(vault.salt)===salt);
-  if(sameSnapshot){vault.envelope=env;vault.candidate=env;fileEnvelope=env;vault.encryptionError=''}
-  if(savedVersion!==next)throw Error('The encrypted vault was written, but its version did not match. Save again before closing.');
-  if(sameSnapshot){saveRequested={revision,book,salt};sessionSavedHTML=true;dirty=false}
-  status();toast('Encrypted vault saved. Only ciphertext was sent.');
-  return !!(D&&!dirty&&saveMatches());
- }finally{vault.exporting=false;status();noteActivity()}
+ const env=await envelopeFor(F.clone(D),fileEnvelope.fileId);
+ if(generation!==vault.generation||vault.locked||!D)return false;
+ const ciphertext=assertCiphertext(env);
+ const next=expected+1;
+ const {data,error}=await forecastSupabase.from('vaults').update({ciphertext,version:next}).eq('user_id',userId).eq('version',expected).select('version').maybeSingle();
+ let savedVersion=noteRemoteVersion(data?.version,epoch,userId);
+ if(vault.session!==session||vault.locked||!vault.userId||vault.epoch!==epoch)return false;
+ let ciphertextMatched=false;
+ if(error||!data||!savedVersion){
+  const stored=await readStoredVault(userId);
+  if(vault.session!==session||vault.locked||!vault.userId||vault.epoch!==epoch)return false;
+  const storedVersion=vaultVersion(stored?.version);
+  if(stored&&stored.ciphertext===ciphertext&&storedVersion>expected){
+   savedVersion=noteRemoteVersion(storedVersion,epoch,userId);
+   ciphertextMatched=true;
+  }else if(stored&&storedVersion&&storedVersion!==expected){
+   conflict=true;
+   throw Error('A newer encrypted copy is already saved from another device. This device did not overwrite it. Download a backup of this copy, then reload to open the newer vault.');
+  }else if(error)throw Error(safeSupabaseMessage(error));
+  else throw Error('The encrypted vault could not be saved.');
+ }
+ if(!savedVersion)throw Error('The encrypted vault version was not returned.');
+ return finishCloudWrite(env,savedVersion,next,revision,book,salt,generation,ciphertextMatched);
 }
+async function writeCloudVault(){
+ if(!vault.cloud||vault.locked||!D||conflict||!dirty)return false;
+ if(vault.busy)return false;
+ if(!forecastSupabase||!vault.userId)throw Error('Sign in again before saving.');
+ if(!vaultVersion(vault.remoteVersion))throw Error('This vault has no saved version yet. Reload before saving.');
+ vault.saveError='';status();
+ try{
+  for(let pass=0;pass<4;pass++){
+   if(!vault.cloud||vault.locked||!D||conflict||!dirty||vault.busy)return false;
+   const outcome=await writeCloudSnapshot();
+   if(outcome!=='retry')return outcome;
+  }
+  throw Error('The encrypted vault could not be saved.');
+ }finally{status()}
+}
+async function saveCloud(){return flushCloudSave()}
 async function submitAuth(e){
  e.preventDefault();if(vault.busy)return;vault.busy=true;$('authSubmit').disabled=true;$('authError').hidden=true;
  let password=$('authPassword').value;
@@ -1045,7 +1124,7 @@ function bootVault(){
  }catch(e){vault.candidate=null;showGate({fatal:e.message})}
 }
 
-function confirmImport(imported){F.validate(imported);showModal('Open saved budget data',`<p class="form-note">This will replace the current working copy with <strong>${E(imported.settings.name)}</strong>.</p><div class="row-details"><span>Transactions</span><b>${imported.transactions.length}</b></div><div class="row-details"><span>Recurring schedules</span><b>${imported.rules.length}</b></div><div class="row-details"><span>Assets & liabilities</span><b>${imported.assets.length}</b></div><div class="notice" style="margin-top:16px">Save the current budget first if you need to keep it. Records are replaced, not merged. Only validated data is imported; code from an imported HTML file is never run.</div><div class="settings-buttons"><button type="button" class="btn small" data-action="save-html">Save current budget first</button></div>`,()=>{const rev=D.revision;mutate(()=>{D=F.clone(imported);D.revision=Math.max(rev,D.revision);Object.assign(UI,todayPeriod());resetList();UI.view='overview'},'Saved budget opened.');closeModal()},{buttonLabel:'Replace working copy'})}
+function confirmImport(imported){F.validate(imported);showModal('Open saved budget data',`<p class="form-note">This will replace the current working copy with <strong>${E(imported.settings.name)}</strong>.</p><div class="row-details"><span>Transactions</span><b>${imported.transactions.length}</b></div><div class="row-details"><span>Recurring schedules</span><b>${imported.rules.length}</b></div><div class="row-details"><span>Assets & liabilities</span><b>${imported.assets.length}</b></div><div class="notice" style="margin-top:16px">${vault.cloud?'Download a backup first if you need to keep this budget. The replacement is encrypted and saved in the background. Records are replaced, not merged.':'Save the current budget first if you need to keep it. Records are replaced, not merged.'} Only validated data is imported; code from an imported HTML file is never run.</div><div class="settings-buttons">${vault.cloud?'<button type="button" class="btn small" data-action="download-backup">Download a backup first</button>':'<button type="button" class="btn small" data-action="save-html">Save current budget first</button>'}</div>`,()=>{const rev=D.revision;mutate(()=>{D=F.clone(imported);D.revision=Math.max(rev,D.revision);Object.assign(UI,todayPeriod());resetList();UI.view='overview'},'Saved budget opened.');closeModal()},{buttonLabel:'Replace working copy'})}
 async function importFile(file){if(!file)return;if(file.size>40*1024*1024)throw Error('Choose a Forecast file smaller than 40 MB.');const text=await file.text();let value;
  if(/^\s*(<!doctype|<html)/i.test(text)){const match=text.match(/<script\b[^>]*\bid=["']forecast-seed["'][^>]*>([\s\S]*?)<\/script>/i);if(!match)throw Error('This HTML does not contain a saved Forecast dataset.');const env=JSON.parse(match[1]);if(env.payload){validateEnvelope(env);value=env.payload}else if(env.data)value=env.data;else throw Error('This HTML does not contain saved budget data.')}else value=JSON.parse(text);
  if(value?.format==='forecast-encrypted'){showModal('Unlock saved data',`${field('importPassword','Backup password','',{type:'password'})}<p class="helper">Unlocks the file in this browser only. No password or data is sent anywhere.</p>`,async fd=>{const d=await decryptFile(value,String(fd.get('importPassword')));confirmImport(d)},{buttonLabel:'Unlock'});return}confirmImport(value);
@@ -1107,7 +1186,7 @@ case 'expand-year':{const y=Number(id);if(UI.expandedYears.has(y))UI.expandedYea
  case 'encrypted-json':encryptedModal();break;case 'export-csv':exportCSV();break;case 'export-all-csv':exportCSV(true);break;case 'export-forecast':exportForecast();break;
  case 'import':$('importFile').value='';$('importFile').click();break;
  case 'undo':{if(lastSavedState===JSON.stringify(D))return toast('No earlier change in this session.');const prev=F.validate(JSON.parse(lastSavedState)),revision=D.revision;mutate(()=>{D=prev;D.revision=revision},'Previous state restored.');break}
- case 'reset':showModal('Start a new empty budget?',`<div class="notice">This clears the open budget. Save first if you need to keep it. Other exported files remain untouched.</div>${field('resetWord','Type RESET to confirm','',{maxlength:5})}<button type="button" class="btn small" data-action="save-html">Save current budget first</button>`,fd=>{if(fd.get('resetWord')!=='RESET')throw Error('Type RESET to continue.');const rev=D.revision;mutate(()=>{D=F.blank();D.revision=rev;Object.assign(UI,todayPeriod());resetList();UI.view='overview'},'Empty budget created.');closeModal()},{buttonLabel:'Start over'});break;
+ case 'reset':showModal('Start a new empty budget?',`<div class="notice">${vault.cloud?'This clears the open budget and saves the empty vault in the background. Download a backup first if you need to keep this one.':'This clears the open budget. Save first if you need to keep it. Other exported files remain untouched.'}</div>${field('resetWord','Type RESET to confirm','',{maxlength:5})}${vault.cloud?'<button type="button" class="btn small" data-action="download-backup">Download a backup first</button>':'<button type="button" class="btn small" data-action="save-html">Save current budget first</button>'}`,fd=>{if(fd.get('resetWord')!=='RESET')throw Error('Type RESET to continue.');const rev=D.revision;mutate(()=>{D=F.blank();D.revision=rev;Object.assign(UI,todayPeriod());resetList();UI.view='overview'},'Empty budget created.');closeModal()},{buttonLabel:'Start over'});break;
  }
 }
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-action],[data-view]');if(!el||vault.locked)return;e.preventDefault();try{if(el.dataset.view){if($('modal').open)closeModal();navigate(el.dataset.view)}else await action(el.dataset.action,el.dataset.id||'')}catch(err){if($('modal').open)formError(err);else toast(err.message)}});
@@ -1175,7 +1254,7 @@ function renderChrome(){
  document.body.classList.toggle('rain-off',D.settings.rain===false);
  const edition=$('editionLabel');if(edition)edition.innerHTML='<span class="tiny-dot"></span>'+(vault.cloud?'PRIVATE / ENCRYPTED':'LOCAL / PRIVATE / OFFLINE');
  const card=$('localCardCopy');if(card)card.innerHTML=vault.cloud?'Encrypted on this device.<br>The saved copy is ciphertext.':'No accounts. No subscription.<br>Your records stay in this file.';
- if($('localSave'))$('localSave').textContent=vault.cloud?'Save':'Save Forecast.html';
+ if($('localSave')){$('localSave').hidden=!!vault.cloud;if(!vault.cloud)$('localSave').textContent='Save Forecast.html'}
  if($('localBackup'))$('localBackup').hidden=!vault.cloud;
  status();
 }
@@ -1277,13 +1356,13 @@ function chooseAccent(value){
  const hex=accentHex(value);
  if(!D||vault.locked){applyAccent(hex);return}
  if(isHex(D.settings.accent)&&accentHex(D.settings.accent)===hex)return;
- mutate(()=>{D.settings.accent=hex},'Accent updated. Income green is unchanged. Save to use this color on your other devices.');
+ mutate(()=>{D.settings.accent=hex},vault.cloud?'Accent updated. Income green is unchanged.':'Accent updated. Income green is unchanged. Save encrypted HTML to keep this color in the file.');
 }
 function accentSettings(){
  let stored=accentHex(D.settings.accent||'');
  if(!D.settings.accent){try{stored=accentHex(localStorage.getItem(ACCENT_KEY)||'#39ed82')}catch{stored='#39ed82'}}
  const choices=ACCENT_PRESETS.map(([hex,label])=>`<button type="button" data-action="set-accent" data-id="${hex}" aria-pressed="${stored===hex}"><i class="accent-swatch" style="--swatch:${hex}" aria-hidden="true"></i>${label}</button>`).join('');
- return `<div class="field"><span id="accentLabel">Accent color</span><div class="accent-choices" role="group" aria-labelledby="accentLabel">${choices}</div><label for="accentColor">Custom color</label><input id="accentColor" type="color" value="${stored}"><small>Current: ${E(accentLabel(stored))} (${stored}). Borders, buttons, and highlights use this color. Income, positive amounts, and the green chart lines stay rain green. Save to keep the choice on your other devices.</small></div>`;
+ return `<div class="field"><span id="accentLabel">Accent color</span><div class="accent-choices" role="group" aria-labelledby="accentLabel">${choices}</div><label for="accentColor">Custom color</label><input id="accentColor" type="color" value="${stored}"><small>Current: ${E(accentLabel(stored))} (${stored}). Borders, buttons, and highlights use this color. Income, positive amounts, and the green chart lines stay rain green. ${vault.cloud?'The choice is saved with your encrypted vault.':'Save encrypted HTML to keep the choice in the file.'}</small></div>`;
 }
 let allowlistRequest=0;
 async function paintAllowlist(){
@@ -1333,7 +1412,7 @@ async function removeAllowlistEmail(email){
  }catch(err){toast(err.message)}
 }
 
-function rainSettingsView(){return `<div id="allowlistHost" class="section-gap" hidden></div><div class="section-gap" style="margin-bottom:15px">${panel('Appearance','Borders, highlights, rain, and auto-lock.',`${accentSettings()}<div class="check-row"><input type="checkbox" id="rainToggle" ${checked(D.settings.rain!==false)}><label for="rainToggle">Subtle rain animation<br><small>Automatically disabled when Reduce Motion is enabled on your device.</small></label></div><div class="check-row"><input type="checkbox" id="autoLockToggle" ${checked(D.settings.autoLock!==false)}><label for="autoLockToggle">Automatically lock after 15 minutes<br><small>Only when the saved-file indicator is green and no edit form is unfinished. Otherwise a save reminder appears. Browser suspension may delay the timer until Forecast resumes.</small></label></div><div class="row-details"><span>Save filename</span><b>Forecast.html</b></div><p class="helper">Choose Replace if the browser offers it, or move the downloaded Forecast.html over the old copy in Finder. Browser downloads cannot silently overwrite a local file.</p><div class="button-row" style="margin-top:12px">${button('rain-planning','Savings goals & tax estimate','planning','small')}</div>`)}</div>`+settingsView()}
+function rainSettingsView(){return `<div id="allowlistHost" class="section-gap" hidden></div><div class="section-gap" style="margin-bottom:15px">${panel('Appearance','Borders, highlights, rain, and auto-lock.',`${accentSettings()}<div class="check-row"><input type="checkbox" id="rainToggle" ${checked(D.settings.rain!==false)}><label for="rainToggle">Subtle rain animation<br><small>Automatically disabled when Reduce Motion is enabled on your device.</small></label></div><div class="check-row"><input type="checkbox" id="autoLockToggle" ${checked(D.settings.autoLock!==false)}><label for="autoLockToggle">Automatically lock after 15 minutes<br><small>${vault.cloud?'After 15 minutes without activity, once the vault has finished saving and no edit form is open. If saving fails, Forecast stays open and the notice stays on screen.':'Only when the saved file is current and no edit form is unfinished. Otherwise a save reminder appears.'} Browser suspension may delay the timer until Forecast resumes.</small></label></div>${vault.cloud?'<p class="helper">Categories, colors, rain, and auto-lock are saved with the encrypted vault in the background.</p>':'<div class="row-details"><span>Save filename</span><b>Forecast.html</b></div><p class="helper">Choose Replace if the browser offers it, or move the downloaded Forecast.html over the old copy in Finder. Browser downloads cannot silently overwrite a local file.</p>'}<div class="button-row" style="margin-top:12px">${button('rain-planning','Savings goals & tax estimate','planning','small')}</div>`)}</div>`+settingsView()}
 function categoryModal(id=''){const c=category(id),eligible=F.budgetCategories(D),fixed=F.fixedBudgetExclusion(c),usage=F.budgetUsage(D).get(id),canChoosePurpose=!fixed&&(!usage||usage.expense),canLimit=!!c&&!fixed&&eligible.has(c.id);const purpose=canChoosePurpose?selectField('categoryPurpose','Category purpose',[['expense','Expense category'],['other','Non-expense category']],c?.budgetable===false?'other':'expense','Expense categories may have fixed spending guidelines. Categories used only for non-expense entries are excluded.'):'<p class="form-note">'+(c?.id==='tithe'?'Tithe has a read-only monthly guideline: 10% of the previous month’s income.': 'This category does not have a fixed spending budget.')+'</p>';showModal(c?'Edit category':'Create a category',`${field('categoryName','Category name',c?.name||'',{maxlength:60})}${purpose}${canLimit?field('categoryBudget','Default monthly spending limit ($)',(c.budget/100).toFixed(2),{decimal:true,help:'Optional guideline. Zero means no target.'}):!c?'<p class="helper" style="margin-bottom:12px">Set any expense guideline later on the Budget page.</p>':''}<div class="field"><label for="categoryColor">Chart and transaction marker color</label><input id="categoryColor" name="categoryColor" type="color" value="${c?catColor(c.id):CATEGORY_COLORS[D.categories.length%CATEGORY_COLORS.length]}"><small>Used consistently in all charts and transaction lists.</small></div>`,fd=>{const name=String(fd.get('categoryName')).trim(),color=String(fd.get('categoryColor')),budgetable=canChoosePurpose?fd.get('categoryPurpose')==='expense':c?.budgetable!==false,excluded=F.fixedBudgetExclusion({id,name}),budget=canLimit&&budgetable&&!excluded?F.cents(fd.get('categoryBudget')):c?.budget||0;if(!F.text(name,60)||!isHex(color))throw Error('Enter a category name and color.');if(D.categories.some(x=>x.id!==id&&x.name.toLowerCase()===name.toLowerCase()))throw Error('That category name is already used.');mutate(()=>{if(c){c.name=name;c.budget=budget;c.color=color;if(canChoosePurpose)c.budgetable=budgetable}else D.categories.push({id:F.uid(),name,budget,archived:false,color,budgetable:budgetable&&!excluded})},'Category saved.');closeModal()});const purposeInput=$('categoryPurpose'),limit=$('categoryBudget'),nameInput=$('categoryName');if(limit){const sync=()=>{const hide=purposeInput?.value==='other'||F.fixedBudgetExclusion({id,name:nameInput.value});limit.closest('.field').hidden=hide;limit.disabled=hide};purposeInput?.addEventListener('change',sync);nameInput.addEventListener('input',sync);sync()}}
 function defaultDate(){return F.today()}
 function hideChartTip(){const e=$('chartTooltip');if(e){e.hidden=true;e.textContent=''}}
@@ -1346,11 +1425,13 @@ document.addEventListener('focusout',e=>{if(e.target.closest?.('[data-tip]'))hid
 document.addEventListener('keydown',e=>{const el=e.target.closest?.('svg [data-action]');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();action(el.dataset.action,el.dataset.id)}});
 window.addEventListener('scroll',hideChartTip,{passive:true});
 function saveMatches(){return !!(D&&saveRequested&&saveRequested.book===D.bookId&&saveRequested.revision===D.revision&&saveRequested.salt===toB64(vault.salt))}
-function updateSaveNotice(){const btn=$('saveHTMLTop');if(!btn)return;const cloud=!!vault.cloud;const label=vault.exporting?'Saving…':dirty?(cloud?'Save':'Save HTML'):(cloud?'Saved':'Saved HTML');btn.disabled=!!vault.exporting;btn.classList.remove('save-clean','save-dirty','save-working');btn.classList.add(vault.exporting?'save-working':dirty?'save-dirty':'save-clean');btn.innerHTML=icon('backup')+`<span>${label}</span><span class="tiny-dot" aria-hidden="true"></span>`;btn.setAttribute('aria-label',dirty?(cloud?'Save — unsaved changes':'Save HTML — unsaved changes'):(cloud?'Saved — encrypted vault is current':'Save HTML — current file appears saved'));btn.title=dirty?(cloud?'Unsaved changes — save the encrypted vault':'Unsaved changes — save Forecast.html'):(cloud?'Encrypted vault saved':'Current session appears saved');const st=$('saveState');if(st){st.hidden=true;st.classList.toggle('changed',dirty)}}
-async function downloadBackup(){if(vault.exporting)return;if(vault.locked||!D)throw Error('Unlock Forecast first.');if(vault.busy)throw Error('Finish the current password or lock operation first.');vault.exporting=true;status();try{const html=await snapshotHTML();download(html,'Forecast.html','text/html;charset=utf-8');toast(vault.cloud?'Encrypted backup downloaded. It opens offline with your vault passphrase and does not replace the saved vault.':'Forecast.html download requested. Replace the old file if prompted.')}finally{vault.exporting=false;status();noteActivity()}}
-async function saveHTML(){if(vault.cloud)return saveCloud();if(vault.exporting)return;if(vault.locked||!D)throw Error('Unlock Forecast first.');if(vault.busy)throw Error('Finish the current password or lock operation first.');vault.exporting=true;status();const revision=D.revision,book=D.bookId,salt=toB64(vault.salt);try{const html=await snapshotHTML();download(html,'Forecast.html','text/html;charset=utf-8');if(D&&D.revision===revision&&D.bookId===book&&toB64(vault.salt)===salt){saveRequested={revision,book,salt};sessionSavedHTML=true;dirty=false}status();toast('Forecast.html download requested. Replace the old file if prompted.');return saveMatches()}finally{vault.exporting=false;status();noteActivity()}}
+function updateSaveNotice(){const btn=$('saveHTMLTop');const cloud=!!vault.cloud;document.body.classList.toggle('cloud-session',cloud);const local=$('localSave');if(local)local.hidden=cloud;if(!btn)return;if(cloud){btn.hidden=true;btn.disabled=true;return}btn.hidden=false;const label=vault.exporting?'Saving…':dirty?'Save HTML':'Saved HTML';btn.disabled=!!vault.exporting;btn.classList.remove('save-clean','save-dirty','save-working');btn.classList.add(vault.exporting?'save-working':dirty?'save-dirty':'save-clean');btn.innerHTML=icon('backup')+`<span>${label}</span><span class="tiny-dot" aria-hidden="true"></span>`;btn.setAttribute('aria-label',dirty?'Save HTML — unsaved changes':'Save HTML — current file appears saved');btn.title=dirty?'Unsaved changes — save Forecast.html':'Current session appears saved';const st=$('saveState');if(st){st.hidden=true;st.classList.toggle('changed',dirty)}}
+function queueHtmlExport(task){const run=htmlExportChain.then(task,task);htmlExportChain=run.then(()=>{},()=>{});return run}
+async function withHtmlExport(task){const ticket=++htmlExportTicket;vault.exporting=true;status();try{return await task()}finally{if(ticket===htmlExportTicket){vault.exporting=false;status()}noteActivity()}}
+function downloadBackup(){return queueHtmlExport(async()=>{if(vault.locked||!D)throw Error('Unlock Forecast first.');if(vault.busy)throw Error('Finish the current password or lock operation first.');return withHtmlExport(async()=>{const html=await snapshotHTML();download(html,'Forecast.html','text/html;charset=utf-8');toast(vault.cloud?'Encrypted backup downloaded. It opens offline with your vault passphrase and does not replace the saved vault.':'Forecast.html download requested. Replace the old file if prompted.')})})}
+function saveHTML(){if(vault.cloud)return flushCloudSave();return queueHtmlExport(async()=>{if(vault.locked||!D)throw Error('Unlock Forecast first.');if(vault.busy)throw Error('Finish the current password or lock operation first.');const revision=D.revision,book=D.bookId,salt=toB64(vault.salt);return withHtmlExport(async()=>{const html=await snapshotHTML();download(html,'Forecast.html','text/html;charset=utf-8');if(D&&D.revision===revision&&D.bookId===book&&toB64(vault.salt)===salt){saveRequested={revision,book,salt};sessionSavedHTML=true;dirty=false}status();toast('Forecast.html download requested. Replace the old file if prompted.');return saveMatches()})})}
 function confirmSaved(){dirty=false;saveRequested=null;sessionSavedHTML=true;status();toast('File save confirmed. Keep the updated Forecast.html.')}
-function status(){if(!D||vault.locked)return;const cloud=!!vault.cloud;const warning=conflict?(cloud?'A newer encrypted vault is already saved. This device did not overwrite it. Download a backup, then reload.':'Another tab changed this encrypted budget. Save this tab as HTML, then reload. Editing is paused to avoid overwriting newer records.'):vault.encryptionError||loadError||(!cloud&&!storageOK?'Encrypted browser saving is unavailable. Save Forecast.html before closing; changes currently exist only in this tab.':'');$('storageWarning').hidden=!warning;$('storageWarning').textContent=warning;$('saveStatus').textContent=cloud?(vault.exporting?'Saving encrypted vault':dirty?'Unsaved changes':'Encrypted vault saved'):(vault.pending?'Encrypting browser draft':storageOK&&!conflict?'Encrypted browser draft saved':'Encrypted session / save a file copy')+(dirty?' / file has unsaved edits':sessionSavedHTML?' / file save requested':' / no unsaved edits');$('saveHTMLTop').disabled=!!vault.exporting;const n=$('vaultMigration');if(n)n.hidden=cloud||!vault.sourceIsSetup||sessionSavedHTML;updateSaveNotice()}
+function status(){if(!D||vault.locked)return;const cloud=!!vault.cloud;const saving=!!(vault.cloudSaveTimer||cloudSaveActive||(!cloud&&vault.exporting));const warning=conflict?(cloud?'A newer encrypted vault is already saved. This device did not overwrite it. Download a backup, then reload.':'Another tab changed this encrypted budget. Save this tab as HTML, then reload. Editing is paused to avoid overwriting newer records.'):vault.saveError||vault.encryptionError||loadError||(!cloud&&!storageOK?'Encrypted browser saving is unavailable. Save Forecast.html before closing; changes currently exist only in this tab.':'');const warn=$('storageWarningText');if(warn)warn.textContent=warning;else $('storageWarning').textContent=warning;$('storageWarning').hidden=!warning;if($('saveRetry'))$('saveRetry').hidden=!(cloud&&dirty&&vault.saveError&&!conflict&&!saving);const quiet=saving?'Saving…':(vault.saveError||dirty)?'Not saved':'Saved';$('saveStatus').textContent=cloud?quiet:(vault.pending?'Encrypting browser draft':storageOK&&!conflict?'Encrypted browser draft saved':'Encrypted session / save a file copy')+(dirty?' / file has unsaved edits':sessionSavedHTML?' / file save requested':' / no unsaved edits');const pill=$('saveState');if(pill&&cloud){pill.classList.toggle('save-failed',!saving&&(!!vault.saveError||dirty));pill.innerHTML='<span class="tiny-dot" aria-hidden="true"></span>'+quiet}if($('saveHTMLTop'))$('saveHTMLTop').disabled=cloud||!!vault.exporting;const n=$('vaultMigration');if(n)n.hidden=cloud||!vault.sourceIsSetup||sessionSavedHTML;updateSaveNotice()}
 
 
 /* Inactivity is based on elapsed wall-clock time, not animation frames. An
@@ -1370,23 +1451,38 @@ let idleSaveUnconfirmed=false;
 function dismissIdle(resume=true){if(resume&&(vault.exporting||vault.busy))return;if($('idleNotice').open)$('idleNotice').close();if(resume&&idleSaveUnconfirmed&&D&&!vault.locked){dirty=true;sessionSavedHTML=false;status()}idleSaveUnconfirmed=false;if(resume)noteActivity()}
 function showIdleNotice(message=''){
  stopIdleTimer();if(!idleEnabled())return;hideChartTip();const form=hasUnfinishedForm();
- $('idleTitle').textContent=form?'Finish your edit before locking':'Save before locking';
- $('idleMessage').textContent=message||(form?'Forecast has been inactive for 15 minutes. An edit form is still open or has unsaved values. Continue working to finish or cancel it, then save before locking.':vault.cloud?'Forecast has been inactive for 15 minutes. Your vault has unsaved changes. Save the encrypted copy before locking.':'Forecast has been inactive for 15 minutes. Your file has unsaved changes. Save Forecast.html before locking it.');
- $('idleSave').hidden=form||!dirty;$('idleSave').textContent=vault.cloud?'Save':'Save HTML';$('idleSave').disabled=false;$('idleLock').hidden=form||dirty;$('idleLock').disabled=false;
+ $('idleTitle').textContent=form?'Finish your edit before locking':vault.cloud?'Changes are not in the vault yet':'Save before locking';
+ $('idleMessage').textContent=message||(form?(vault.cloud?'Forecast has been inactive for 15 minutes. An edit form is still open. Continue working to finish or cancel it. Forecast will not lock while it is open.':'Forecast has been inactive for 15 minutes. An edit form is still open or has unsaved values. Continue working to finish or cancel it, then save before locking.'):vault.cloud?'Forecast has been inactive for 15 minutes. The latest changes are not in the encrypted vault yet. You can keep working; the notice on the page stays until they are saved.':'Forecast has been inactive for 15 minutes. Your file has unsaved changes. Save Forecast.html before locking it.');
+ $('idleSave').hidden=!!vault.cloud||form||!dirty;$('idleSave').textContent='Save HTML';$('idleSave').disabled=false;$('idleLock').hidden=form||dirty;$('idleLock').disabled=false;
  if(!$('idleNotice').open)$('idleNotice').showModal();$('idleContinue').focus({preventScroll:true});
 }
 async function checkIdle(){
  if(!idleEnabled()||$('idleNotice').open||idleChecking)return;
  const remaining=IDLE_MS-(Date.now()-lastActivity);
  if(remaining>0){scheduleIdle(remaining);return}
- if(vault.busy||vault.exporting){scheduleIdle(1000);return}
- if(dirty||hasUnfinishedForm()){showIdleNotice();return}
+ if(vault.busy||vault.exporting||vault.pending||vault.cloudSaveTimer||cloudSaveActive){scheduleIdle(1000);return}
+ if(hasUnfinishedForm()){showIdleNotice();return}
+ if(dirty){
+  if(!vault.cloud){showIdleNotice();return}
+  idleChecking=true;const activity=lastActivity;
+  try{
+   await flushCloudSave();
+   if(!idleEnabled()||vault.locked)return;
+   if(hasUnfinishedForm()){showIdleNotice();return}
+   if(dirty||lastActivity!==activity){if(lastActivity===activity)scheduleIdle(IDLE_MS);else scheduleIdle();return}
+   const locked=await lockBudget({automatic:true,activity});
+   if(!locked&&idleEnabled())scheduleIdle();
+  }catch(e){vault.saveError=vault.saveError||e.message||'The encrypted vault could not be saved.';status();scheduleIdle(IDLE_MS)}
+  finally{idleChecking=false}
+  return;
+ }
  idleChecking=true;const activity=lastActivity;
  try{const locked=await lockBudget({automatic:true,activity});if(!locked&&idleEnabled())scheduleIdle()}
- catch(e){showIdleNotice('Forecast could not complete encryption and lock. Your records remain open. Save an encrypted copy and try again. '+e.message)}
+ catch(e){showIdleNotice(vault.cloud?'Forecast could not lock. Your records remain open. '+e.message:'Forecast could not complete encryption and lock. Your records remain open. Save an encrypted copy and try again. '+e.message)}
  finally{idleChecking=false}
 }
 $('idleContinue').addEventListener('click',()=>dismissIdle());
+$('saveRetry').addEventListener('click',()=>{if(!vault.cloud||conflict||vault.locked)return;vault.saveRetryUsed=true;void flushCloudSave()});
 $('idleNotice').addEventListener('cancel',e=>{e.preventDefault();dismissIdle()});
 $('idleSave').addEventListener('click',async()=>{
  if(hasUnfinishedForm()){showIdleNotice();return}

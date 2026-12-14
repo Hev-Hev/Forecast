@@ -14,4 +14,4 @@ Do not put the `service_role` key in `forecast.config.js`, and do not commit a v
 
 Email sign-in has to be enabled on the Supabase project. For a private family site, turn off Confirm email if a new account should reach the vault screen without an email link. After everyone who needs an account has signed up, turn off new sign-ups in the Authentication settings.
 
-The vault passphrase is separate from the login password. Supabase never receives the passphrase or the readable budget. Each account can read and write only its own row. Saving checks `version`, so an older device does not overwrite a newer vault.
+The vault passphrase is separate from the login password. Supabase never receives the passphrase or the readable budget. Each account can read and write only its own row. Adding, editing, or deleting a transaction, or changing a budget setting, encrypts the vault on the device and writes that ciphertext in the background. Switching views, months, or charts does not. Each write checks `version`, so an older device does not overwrite a newer vault.
