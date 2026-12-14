@@ -17,7 +17,7 @@ const blocked = [];
 const mockSource = String.raw`window.__vaultMock=(function(){
   var USER=${JSON.stringify(USER)};
   var rows=new Map();
-  var mock={inserts:[],attempts:[],applied:[],failUpdate:false,forceVersion:0};
+  var mock={inserts:[],attempts:[],applied:[],failUpdate:false,forceVersion:0,loseResponse:false,delayUpdate:0};
   function result(data,error){return {data:data,error:error};}
   function query(table,op,payload){
     var filters=[];
@@ -25,10 +25,10 @@ const mockSource = String.raw`window.__vaultMock=(function(){
       select:function(){return api;},
       eq:function(col,val){filters.push([col,val]);return api;},
       order:function(){return api;},
-      maybeSingle:function(){return Promise.resolve(run());},
-      then:function(resolve,reject){return Promise.resolve(run()).then(resolve,reject);}
+      maybeSingle:function(){return run();},
+      then:function(resolve,reject){return run().then(resolve,reject);}
     };
-    function run(){
+    async function run(){
       if(table==='app_admins')return result(null,null);
       if(table==='signup_allowlist')return result([],null);
       if(table!=='vaults')return result(null,{message:'unexpected table '+table});
@@ -45,12 +45,17 @@ const mockSource = String.raw`window.__vaultMock=(function(){
         return result(found?{ciphertext:found.ciphertext,version:found.version}:null,null);
       }
       if(op==='update'){
-        if(mock.forceVersion){var ahead=rows.get(userId);if(ahead)ahead.version=mock.forceVersion;}
         var expected=(filters.find(function(f){return f[0]==='version';})||[])[1];
         var attempt={user_id:userId,version:payload.version,expected:expected,ciphertext:payload.ciphertext,filters:filters.map(function(f){return [f[0],f[1]];})};
         mock.attempts.push(attempt);
-        if(mock.failUpdate)return result(null,{message:'network down'});
+        if(mock.delayUpdate)await new Promise(function(r){setTimeout(r,Number(mock.delayUpdate)||0);});
+        if(mock.forceVersion){var ahead=rows.get(userId);if(ahead)ahead.version=mock.forceVersion;}
         var row=rows.get(userId);
+        if(mock.loseResponse){
+          if(row&&Number(row.version)===Number(expected)){row.ciphertext=payload.ciphertext;row.version=payload.version;mock.applied.push(attempt);}
+          return result(null,{message:'response lost'});
+        }
+        if(mock.failUpdate)return result(null,{message:'network down'});
         if(!row||Number(row.version)!==Number(expected))return result(null,null);
         row.ciphertext=payload.ciphertext;
         row.version=payload.version;
@@ -250,6 +255,7 @@ async function main(){
     await click('#vaultSubmit');
     console.log('Deriving the vault key (this is the slow step)…');
     await waitFor(`!document.body.classList.contains('vault-locked') && document.getElementById('pageTitle')?.textContent==='Monthly'`, 120000, 'unlock');
+    await evalJson(`(() => {window.__downloads=0; const orig=HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click=function(){ if(this.download) window.__downloads++; return orig.apply(this, arguments); }; return true; })()`);
     await waitFor(`document.getElementById('saveStatus')?.textContent==='Saved' && window.__vaultMock.inserts.length===1 && window.__vaultMock.applied.length===0`, 10000, 'clean vault');
 
     const visibleSaves = await evalJson(`(() => {const shown=el=>{for(let node=el;node&&node.nodeType===1;node=node.parentElement){const s=getComputedStyle(node);if(node.hidden||s.display==='none'||s.visibility==='hidden')return false}return true}; return [...document.querySelectorAll('button')].filter(el => {if(!shown(el)) return false; const t=(el.textContent||'').replace(/\\s+/g,' ').trim(); return el.dataset.action==='save-html' || t==='Save' || t==='Save HTML' || t==='Save encrypted vault';}).map(el => (el.id||el.className)+': '+(el.textContent||'').trim());})()`);
@@ -347,6 +353,45 @@ async function main(){
     await evalJson(`window.__vaultMock.failUpdate=false; true`);
     await click('#saveRetry');
     await waitApplied(beforeFail.applied + 1, 'retry');
+
+    console.log('Checking a lost save response is not another device…');
+    const beforeLost = await state();
+    await click('#settingsTop');
+    await evalJson(`window.__vaultMock.loseResponse=true; true`);
+    await click('#rainToggle');
+    await waitApplied(beforeLost.applied + 1, 'lost response');
+    const lost = await state();
+    const lostView = await counts();
+    if(lost.version !== beforeLost.version + 1) fail('Lost response did not keep the written version ('+lost.version+')');
+    if(lost.attempts !== beforeLost.attempts + 1) fail('A lost response was sent again ('+beforeLost.attempts+'→'+lost.attempts+')');
+    if((lostView.warning||'').includes('did not overwrite') || (lostView.warning||'').includes('response lost')) fail('Lost response was shown as a failure: '+lostView.warning);
+    await evalJson(`window.__vaultMock.loseResponse=false; true`);
+    await click('#rainToggle');
+    await waitApplied(lost.applied + 1, 'edit after lost response');
+
+    console.log('Checking an edit during a save still writes…');
+    const beforeOverlap = await state();
+    await evalJson(`window.__vaultMock.delayUpdate=2000; true`);
+    await click('#rainToggle');
+    await waitFor(`window.__vaultMock.attempts.length>${beforeOverlap.attempts}`, 10000, 'overlapping save started');
+    await evalJson(`(() => {document.getElementById('workspaceName').value='During save'; document.getElementById('workspaceForm').requestSubmit(); return true;})()`);
+    await evalJson(`window.__vaultMock.delayUpdate=0; true`);
+    await waitApplied(beforeOverlap.applied + 2, 'edit during save');
+
+    console.log('Checking a backup still downloads during a save…');
+    const beforeBackup = await state();
+    await evalJson(`window.__vaultMock.delayUpdate=2000; window.__downloads=0; true`);
+    await click('#autoLockToggle');
+    await waitFor(`window.__vaultMock.attempts.length>${beforeBackup.attempts}`, 10000, 'save started');
+    await click('[data-action="download-backup"]');
+    await waitFor(`window.__downloads>=1`, 8000, 'backup during save');
+    const duringBackup = await state();
+    if(duringBackup.applied !== beforeBackup.applied) fail('The backup waited until the save finished');
+    if(duringBackup.attempts !== beforeBackup.attempts + 1) fail('Downloading a backup wrote the vault');
+    await evalJson(`window.__vaultMock.delayUpdate=0; true`);
+    await waitApplied(beforeBackup.applied + 1, 'save during backup');
+    const afterBackup = await counts();
+    if(afterBackup.modal || afterBackup.idle) fail('A dialog was open after downloading a backup during a save');
 
     console.log('Checking a newer vault is not overwritten…');
     const beforeConflict = await state();

@@ -765,8 +765,9 @@ async function submitVault(e){
 }
 async function lockBudget({automatic=false,activity=lastActivity}={}){
  if(vault.locked||vault.busy)return false;
- if(automatic&&(vault.exporting||vault.cloudSaveTimer||vault.pending))return false;
- if(!automatic&&vault.cloud&&(dirty||vault.exporting||vault.cloudSaveTimer)){try{await flushCloudSave()}catch(e){vault.saveError=e.message||vault.saveError;status()}}
+ if(!automatic&&vault.exporting){try{await htmlExportChain}catch(e){}}
+ if(automatic&&(vault.exporting||vault.cloudSaveTimer||vault.pending||cloudSaveActive))return false;
+ if(!automatic&&vault.cloud&&(dirty||vault.exporting||vault.cloudSaveTimer||cloudSaveActive)){try{await flushCloudSave()}catch(e){vault.saveError=e.message||vault.saveError;status()}}
  if(vault.cloud&&dirty){if(!vault.saveError)vault.saveError='The latest changes are not in the encrypted vault yet.';status();return false}
  if(automatic&&(dirty||hasUnfinishedForm()||lastActivity!==activity))return false;
  vault.busy=true;
@@ -796,7 +797,10 @@ async function lockBudget({automatic=false,activity=lastActivity}={}){
 function changePasswordModal(){
  showModal(vault.cloud?'Change your vault passphrase':'Change your password',`${field('currentPassword','Current passphrase','',{type:'password'})}${field('newPassword','New passphrase','',{type:'password',help:'At least 8 characters. A longer passphrase is better.'})}${field('newPasswordAgain','Confirm new passphrase','',{type:'password'})}<div class="notice">${vault.cloud?'The new passphrase is encrypted on this device and saved to your vault in the background. The login password does not change. Older downloaded backups keep their previous passphrase.':'Save a new encrypted HTML after changing your password. Previously downloaded files keep their old password; they cannot be changed remotely.'}</div>`,async fd=>{
   const current=String(fd.get('currentPassword')),next=String(fd.get('newPassword'));checkPassword(next,String(fd.get('newPasswordAgain')));
-  if(vault.busy||vault.exporting)throw Error('Finish the current save first.');vault.busy=true;
+  if(vault.busy||vault.exporting)throw Error('Finish the current save first.');
+  if(vault.cloud){try{await flushCloudSave()}catch(e){vault.saveError=e.message||vault.saveError;status()}if(conflict||dirty||vault.saveError||cloudSaveActive)throw Error(vault.saveError||'Finish the current save first.')}
+  try{await htmlExportChain}catch(e){}
+  if(vault.busy||vault.exporting||vault.locked||!D)throw Error('Finish the current save first.');vault.busy=true;
   let passphraseChanged=false;
   try{
    await vault.writeChain;await decryptFile(vault.envelope.payload,current);
@@ -946,7 +950,8 @@ function clearOpenBudget(){
  projectionCache=null;annualCache=null;
 }
 async function signOutAccount(){
- if(vault.cloud&&!vault.locked&&D&&(dirty||vault.exporting||vault.cloudSaveTimer)){try{await flushCloudSave()}catch(e){vault.saveError=e.message||vault.saveError;status()}}
+ if(vault.exporting){try{await htmlExportChain}catch(e){}}
+ if(vault.cloud&&!vault.locked&&D&&(dirty||vault.exporting||vault.cloudSaveTimer||cloudSaveActive)){try{await flushCloudSave()}catch(e){vault.saveError=e.message||vault.saveError;status()}}
  if(dirty&&!confirm('Sign out? The latest changes are not in the encrypted vault yet.'))return;
  clearTimeout(vault.cloudSaveTimer);vault.cloudSaveTimer=null;
  vault.session++;vault.generation++;
@@ -964,7 +969,7 @@ async function signOutAccount(){
  showAuth('form');
 }
 const CLOUD_SAVE_DELAY=400;
-let cloudSaveChain=Promise.resolve(),cloudSaveActive=0;
+let cloudSaveChain=Promise.resolve(),cloudSaveActive=0,htmlExportChain=Promise.resolve(),htmlExportTicket=0;
 function scheduleCloudSave(){
  if(!vault.cloud||vault.locked||!D||conflict)return;
  vault.saveRetryUsed=false;
@@ -997,42 +1002,69 @@ function flushCloudSave(){
  cloudSaveChain=run.then(()=>{},()=>{});
  return run;
 }
+function noteRemoteVersion(version,epoch,userId){
+ const saved=vaultVersion(version);
+ if(saved&&vault.epoch===epoch&&vault.userId===userId&&saved>vault.remoteVersion)vault.remoteVersion=saved;
+ return saved;
+}
+async function readStoredVault(userId){
+ const current=await forecastSupabase.from('vaults').select('version,ciphertext').eq('user_id',userId).maybeSingle();
+ if(current.error)throw Error(safeSupabaseMessage(current.error));
+ return current.data||null;
+}
+function finishCloudWrite(env,savedVersion,next,revision,book,salt,generation,ciphertextMatched){
+ if(generation!==vault.generation||!D)return false;
+ const sameSnapshot=D.revision===revision&&D.bookId===book&&toB64(vault.salt)===salt;
+ if(sameSnapshot){vault.envelope=env;vault.candidate=env;fileEnvelope=env;vault.encryptionError=''}
+ if(!ciphertextMatched&&savedVersion!==next)throw Error('The encrypted vault was written, but its version did not match. Reload before editing further.');
+ if(sameSnapshot){saveRequested={revision,book,salt};sessionSavedHTML=true;dirty=false;vault.saveError=''}
+ status();
+ return sameSnapshot?true:'retry';
+}
+async function writeCloudSnapshot(){
+ await vault.writeChain;
+ if(vault.locked||!D||conflict||!dirty||vault.busy)return false;
+ const revision=D.revision,book=D.bookId,salt=toB64(vault.salt),generation=vault.generation,session=vault.session,epoch=vault.epoch,userId=vault.userId;
+ const expected=vaultVersion(vault.remoteVersion);
+ if(!expected)throw Error('This vault has no saved version yet. Reload before saving.');
+ const env=await envelopeFor(F.clone(D),fileEnvelope.fileId);
+ if(generation!==vault.generation||vault.locked||!D)return false;
+ const ciphertext=assertCiphertext(env);
+ const next=expected+1;
+ const {data,error}=await forecastSupabase.from('vaults').update({ciphertext,version:next}).eq('user_id',userId).eq('version',expected).select('version').maybeSingle();
+ let savedVersion=noteRemoteVersion(data?.version,epoch,userId);
+ if(vault.session!==session||vault.locked||!vault.userId||vault.epoch!==epoch)return false;
+ let ciphertextMatched=false;
+ if(error||!data||!savedVersion){
+  const stored=await readStoredVault(userId);
+  if(vault.session!==session||vault.locked||!vault.userId||vault.epoch!==epoch)return false;
+  const storedVersion=vaultVersion(stored?.version);
+  if(stored&&stored.ciphertext===ciphertext&&storedVersion>expected){
+   savedVersion=noteRemoteVersion(storedVersion,epoch,userId);
+   ciphertextMatched=true;
+  }else if(stored&&storedVersion&&storedVersion!==expected){
+   conflict=true;
+   throw Error('A newer encrypted copy is already saved from another device. This device did not overwrite it. Download a backup of this copy, then reload to open the newer vault.');
+  }else if(error)throw Error(safeSupabaseMessage(error));
+  else throw Error('The encrypted vault could not be saved.');
+ }
+ if(!savedVersion)throw Error('The encrypted vault version was not returned.');
+ return finishCloudWrite(env,savedVersion,next,revision,book,salt,generation,ciphertextMatched);
+}
 async function writeCloudVault(){
  if(!vault.cloud||vault.locked||!D||conflict||!dirty)return false;
  if(vault.busy)return false;
  if(!forecastSupabase||!vault.userId)throw Error('Sign in again before saving.');
- const expected=vaultVersion(vault.remoteVersion);
- if(!expected)throw Error('This vault has no saved version yet. Reload before saving.');
- vault.exporting=true;vault.saveError='';status();
+ if(!vaultVersion(vault.remoteVersion))throw Error('This vault has no saved version yet. Reload before saving.');
+ vault.saveError='';status();
  try{
-  await vault.writeChain;
-  if(vault.locked||!D||conflict||!dirty)return false;
-  const revision=D.revision,book=D.bookId,salt=toB64(vault.salt),generation=vault.generation,session=vault.session,epoch=vault.epoch,userId=vault.userId;
-  const env=await envelopeFor(F.clone(D),fileEnvelope.fileId);
-  if(generation!==vault.generation||vault.locked||!D)return false;
-  const ciphertext=assertCiphertext(env);
-  const next=expected+1;
-  const {data,error}=await forecastSupabase.from('vaults').update({ciphertext,version:next}).eq('user_id',userId).eq('version',expected).select('version').maybeSingle();
-  const savedVersion=vaultVersion(data?.version);
-  if(savedVersion&&vault.epoch===epoch&&vault.userId===userId&&savedVersion>vault.remoteVersion)vault.remoteVersion=savedVersion;
-  if(vault.session!==session||vault.locked||!vault.userId)return false;
-  if(error)throw Error(safeSupabaseMessage(error));
-  if(!data){
-   const current=await forecastSupabase.from('vaults').select('version').eq('user_id',vault.userId).maybeSingle();
-   if(current.error)throw Error(safeSupabaseMessage(current.error));
-   if(vault.session!==session||vault.locked||!vault.userId)return false;
-   if(current.data&&vaultVersion(current.data.version)!==expected){conflict=true;throw Error('A newer encrypted copy is already saved from another device. This device did not overwrite it. Download a backup of this copy, then reload to open the newer vault.')}
-   throw Error('The encrypted vault could not be saved.');
+  for(let pass=0;pass<4;pass++){
+   if(!vault.cloud||vault.locked||!D||conflict||!dirty||vault.busy)return false;
+   const outcome=await writeCloudSnapshot();
+   if(outcome!=='retry')return outcome;
   }
-  if(!savedVersion)throw Error('The encrypted vault version was not returned.');
-  if(generation!==vault.generation||!D)return false;
-  const sameSnapshot=!!(D&&D.revision===revision&&D.bookId===book&&toB64(vault.salt)===salt);
-  if(sameSnapshot){vault.envelope=env;vault.candidate=env;fileEnvelope=env;vault.encryptionError=''}
-  if(savedVersion!==next)throw Error('The encrypted vault was written, but its version did not match. Reload before editing further.');
-  if(sameSnapshot){saveRequested={revision,book,salt};sessionSavedHTML=true;dirty=false;vault.saveError=''}
-  status();
-  return !!(D&&!dirty&&saveMatches());
- }finally{vault.exporting=false;status()}
+  throw Error('The encrypted vault could not be saved.');
+ }finally{status()}
 }
 async function saveCloud(){return flushCloudSave()}
 async function submitAuth(e){
@@ -1394,10 +1426,12 @@ document.addEventListener('keydown',e=>{const el=e.target.closest?.('svg [data-a
 window.addEventListener('scroll',hideChartTip,{passive:true});
 function saveMatches(){return !!(D&&saveRequested&&saveRequested.book===D.bookId&&saveRequested.revision===D.revision&&saveRequested.salt===toB64(vault.salt))}
 function updateSaveNotice(){const btn=$('saveHTMLTop');const cloud=!!vault.cloud;document.body.classList.toggle('cloud-session',cloud);const local=$('localSave');if(local)local.hidden=cloud;if(!btn)return;if(cloud){btn.hidden=true;btn.disabled=true;return}btn.hidden=false;const label=vault.exporting?'Saving…':dirty?'Save HTML':'Saved HTML';btn.disabled=!!vault.exporting;btn.classList.remove('save-clean','save-dirty','save-working');btn.classList.add(vault.exporting?'save-working':dirty?'save-dirty':'save-clean');btn.innerHTML=icon('backup')+`<span>${label}</span><span class="tiny-dot" aria-hidden="true"></span>`;btn.setAttribute('aria-label',dirty?'Save HTML — unsaved changes':'Save HTML — current file appears saved');btn.title=dirty?'Unsaved changes — save Forecast.html':'Current session appears saved';const st=$('saveState');if(st){st.hidden=true;st.classList.toggle('changed',dirty)}}
-async function downloadBackup(){if(vault.exporting)return;if(vault.locked||!D)throw Error('Unlock Forecast first.');if(vault.busy)throw Error('Finish the current password or lock operation first.');vault.exporting=true;status();try{const html=await snapshotHTML();download(html,'Forecast.html','text/html;charset=utf-8');toast(vault.cloud?'Encrypted backup downloaded. It opens offline with your vault passphrase and does not replace the saved vault.':'Forecast.html download requested. Replace the old file if prompted.')}finally{vault.exporting=false;status();noteActivity()}}
-async function saveHTML(){if(vault.cloud)return flushCloudSave();if(vault.exporting)return;if(vault.locked||!D)throw Error('Unlock Forecast first.');if(vault.busy)throw Error('Finish the current password or lock operation first.');vault.exporting=true;status();const revision=D.revision,book=D.bookId,salt=toB64(vault.salt);try{const html=await snapshotHTML();download(html,'Forecast.html','text/html;charset=utf-8');if(D&&D.revision===revision&&D.bookId===book&&toB64(vault.salt)===salt){saveRequested={revision,book,salt};sessionSavedHTML=true;dirty=false}status();toast('Forecast.html download requested. Replace the old file if prompted.');return saveMatches()}finally{vault.exporting=false;status();noteActivity()}}
+function queueHtmlExport(task){const run=htmlExportChain.then(task,task);htmlExportChain=run.then(()=>{},()=>{});return run}
+async function withHtmlExport(task){const ticket=++htmlExportTicket;vault.exporting=true;status();try{return await task()}finally{if(ticket===htmlExportTicket){vault.exporting=false;status()}noteActivity()}}
+function downloadBackup(){return queueHtmlExport(async()=>{if(vault.locked||!D)throw Error('Unlock Forecast first.');if(vault.busy)throw Error('Finish the current password or lock operation first.');return withHtmlExport(async()=>{const html=await snapshotHTML();download(html,'Forecast.html','text/html;charset=utf-8');toast(vault.cloud?'Encrypted backup downloaded. It opens offline with your vault passphrase and does not replace the saved vault.':'Forecast.html download requested. Replace the old file if prompted.')})})}
+function saveHTML(){if(vault.cloud)return flushCloudSave();return queueHtmlExport(async()=>{if(vault.locked||!D)throw Error('Unlock Forecast first.');if(vault.busy)throw Error('Finish the current password or lock operation first.');const revision=D.revision,book=D.bookId,salt=toB64(vault.salt);return withHtmlExport(async()=>{const html=await snapshotHTML();download(html,'Forecast.html','text/html;charset=utf-8');if(D&&D.revision===revision&&D.bookId===book&&toB64(vault.salt)===salt){saveRequested={revision,book,salt};sessionSavedHTML=true;dirty=false}status();toast('Forecast.html download requested. Replace the old file if prompted.');return saveMatches()})})}
 function confirmSaved(){dirty=false;saveRequested=null;sessionSavedHTML=true;status();toast('File save confirmed. Keep the updated Forecast.html.')}
-function status(){if(!D||vault.locked)return;const cloud=!!vault.cloud;const saving=!!(vault.exporting||vault.cloudSaveTimer||cloudSaveActive);const warning=conflict?(cloud?'A newer encrypted vault is already saved. This device did not overwrite it. Download a backup, then reload.':'Another tab changed this encrypted budget. Save this tab as HTML, then reload. Editing is paused to avoid overwriting newer records.'):vault.saveError||vault.encryptionError||loadError||(!cloud&&!storageOK?'Encrypted browser saving is unavailable. Save Forecast.html before closing; changes currently exist only in this tab.':'');const warn=$('storageWarningText');if(warn)warn.textContent=warning;else $('storageWarning').textContent=warning;$('storageWarning').hidden=!warning;if($('saveRetry'))$('saveRetry').hidden=!(cloud&&dirty&&vault.saveError&&!conflict&&!saving);const quiet=saving?'Saving…':(vault.saveError||dirty)?'Not saved':'Saved';$('saveStatus').textContent=cloud?quiet:(vault.pending?'Encrypting browser draft':storageOK&&!conflict?'Encrypted browser draft saved':'Encrypted session / save a file copy')+(dirty?' / file has unsaved edits':sessionSavedHTML?' / file save requested':' / no unsaved edits');const pill=$('saveState');if(pill&&cloud){pill.classList.toggle('save-failed',!saving&&(!!vault.saveError||dirty));pill.innerHTML='<span class="tiny-dot" aria-hidden="true"></span>'+quiet}if($('saveHTMLTop'))$('saveHTMLTop').disabled=cloud||!!vault.exporting;const n=$('vaultMigration');if(n)n.hidden=cloud||!vault.sourceIsSetup||sessionSavedHTML;updateSaveNotice()}
+function status(){if(!D||vault.locked)return;const cloud=!!vault.cloud;const saving=!!(vault.cloudSaveTimer||cloudSaveActive||(!cloud&&vault.exporting));const warning=conflict?(cloud?'A newer encrypted vault is already saved. This device did not overwrite it. Download a backup, then reload.':'Another tab changed this encrypted budget. Save this tab as HTML, then reload. Editing is paused to avoid overwriting newer records.'):vault.saveError||vault.encryptionError||loadError||(!cloud&&!storageOK?'Encrypted browser saving is unavailable. Save Forecast.html before closing; changes currently exist only in this tab.':'');const warn=$('storageWarningText');if(warn)warn.textContent=warning;else $('storageWarning').textContent=warning;$('storageWarning').hidden=!warning;if($('saveRetry'))$('saveRetry').hidden=!(cloud&&dirty&&vault.saveError&&!conflict&&!saving);const quiet=saving?'Saving…':(vault.saveError||dirty)?'Not saved':'Saved';$('saveStatus').textContent=cloud?quiet:(vault.pending?'Encrypting browser draft':storageOK&&!conflict?'Encrypted browser draft saved':'Encrypted session / save a file copy')+(dirty?' / file has unsaved edits':sessionSavedHTML?' / file save requested':' / no unsaved edits');const pill=$('saveState');if(pill&&cloud){pill.classList.toggle('save-failed',!saving&&(!!vault.saveError||dirty));pill.innerHTML='<span class="tiny-dot" aria-hidden="true"></span>'+quiet}if($('saveHTMLTop'))$('saveHTMLTop').disabled=cloud||!!vault.exporting;const n=$('vaultMigration');if(n)n.hidden=cloud||!vault.sourceIsSetup||sessionSavedHTML;updateSaveNotice()}
 
 
 /* Inactivity is based on elapsed wall-clock time, not animation frames. An
