@@ -1,7 +1,9 @@
 /* Public Forecast connection.
    Supabase → Project Settings → API
-     url     = Project URL
+     url     = Project URL. The host must stay tsavdnbjqbjshvuccykg.supabase.co.
+               index.html allows only that host in connect-src.
      anonKey = anon public key
+   The live site is https://forcast.romans8.net.
    Never put the service_role key here. */
 window.FORECAST_CONFIG = {
   url: "https://tsavdnbjqbjshvuccykg.supabase.co",

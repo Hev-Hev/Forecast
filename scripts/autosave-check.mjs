@@ -13,6 +13,7 @@ const USER = '00000000-0000-4000-8000-000000000001';
 const failures = [];
 const dialogs = [];
 const blocked = [];
+const cdnRequests = [];
 
 const mockSource = String.raw`window.__vaultMock=(function(){
   var USER=${JSON.stringify(USER)};
@@ -200,13 +201,9 @@ async function main(){
           await send('Fetch.failRequest', {requestId: id, errorReason: 'BlockedByClient'}).catch(() => {});
           return;
         }
-        if(url.includes('/supabase.js')){
-          await send('Fetch.fulfillRequest', {
-            requestId: id,
-            responseCode: 200,
-            responseHeaders: [{name: 'Content-Type', value: 'application/javascript'}],
-            body: Buffer.from(mockSource).toString('base64')
-          }).catch(() => {});
+        if(/jsdelivr\.net|\/supabase\.js/i.test(url)){
+          cdnRequests.push(url);
+          await send('Fetch.failRequest', {requestId: id, errorReason: 'BlockedByClient'}).catch(() => {});
           return;
         }
         await send('Fetch.continueRequest', {requestId: id}).catch(() => {});
@@ -222,6 +219,7 @@ async function main(){
 
     await send('Page.enable');
     await send('Runtime.enable');
+    await send('Page.addScriptToEvaluateOnNewDocument', {source: mockSource});
     await send('Fetch.enable', {patterns: [{urlPattern: '*'}]});
     await send('Page.navigate', {url: pageUrl});
 
@@ -439,6 +437,7 @@ async function main(){
     const filtersOk = await evalJson(`window.__vaultMock.applied.every(row => row.user_id===${JSON.stringify(USER)} && row.filters.some(f => f[0]==='user_id' && f[1]===${JSON.stringify(USER)}) && row.filters.some(f => f[0]==='version' && Number(f[1])===row.version-1))`);
     if(!filtersOk) fail('An update was not limited to this account and the previous version');
     if(blocked.length) fail('A request reached Supabase: '+blocked[0]);
+    if(cdnRequests.length) fail('The page loaded the sign-in script instead of the in-memory client');
 
     if(failures.length){
       console.error(failures.length+' check(s) failed');
