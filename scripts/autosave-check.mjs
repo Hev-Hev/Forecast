@@ -244,6 +244,10 @@ async function main(){
       const ok = await evalJson(`(() => {const el=document.querySelector(${JSON.stringify(selector)}); if(!el) return false; el.click(); return true;})()`);
       if(!ok) throw Error('Missing '+selector);
     };
+    const setWeather = async value => {
+      const ok = await evalJson(`(() => {const el=document.getElementById('weatherSlider'); if(!el) return false; el.value=${JSON.stringify(value)}; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); return true;})()`);
+      if(!ok) throw Error('Missing weather slider');
+    };
     const state = () => evalJson('window.__vaultMock.state()');
     const counts = () => evalJson('({applied:window.__vaultMock.applied.length, attempts:window.__vaultMock.attempts.length, status:document.getElementById("saveStatus")?.textContent||"", warning:document.getElementById("storageWarningText")?.textContent||"", warningHidden:document.getElementById("storageWarning")?.hidden, modal:!!document.getElementById("modal")?.open, idle:!!document.getElementById("idleNotice")?.open})');
 
@@ -339,7 +343,7 @@ async function main(){
     console.log('Checking a failed save stays on the page…');
     const beforeFail = await state();
     await evalJson(`window.__vaultMock.failUpdate=true; true`);
-    await click('#rainToggle');
+    await setWeather('0');
     await waitFor(`!document.getElementById('storageWarning').hidden && !document.getElementById('saveRetry').hidden && (document.getElementById('storageWarningText').textContent||'').includes('network down') && !document.getElementById('modal').open && !document.getElementById('idleNotice').open`, 20000, 'visible failure');
     const failed = await state();
     if(failed.applied !== beforeFail.applied) fail('A failed save was stored');
@@ -356,7 +360,7 @@ async function main(){
     const beforeLost = await state();
     await click('#settingsTop');
     await evalJson(`window.__vaultMock.loseResponse=true; true`);
-    await click('#rainToggle');
+    await setWeather('2');
     await waitApplied(beforeLost.applied + 1, 'lost response');
     const lost = await state();
     const lostView = await counts();
@@ -364,13 +368,13 @@ async function main(){
     if(lost.attempts !== beforeLost.attempts + 1) fail('A lost response was sent again ('+beforeLost.attempts+'→'+lost.attempts+')');
     if((lostView.warning||'').includes('did not overwrite') || (lostView.warning||'').includes('response lost')) fail('Lost response was shown as a failure: '+lostView.warning);
     await evalJson(`window.__vaultMock.loseResponse=false; true`);
-    await click('#rainToggle');
+    await setWeather('0');
     await waitApplied(lost.applied + 1, 'edit after lost response');
 
     console.log('Checking an edit during a save still writes…');
     const beforeOverlap = await state();
     await evalJson(`window.__vaultMock.delayUpdate=2000; true`);
-    await click('#rainToggle');
+    await setWeather('1');
     await waitFor(`window.__vaultMock.attempts.length>${beforeOverlap.attempts}`, 10000, 'overlapping save started');
     await evalJson(`(() => {document.getElementById('workspaceName').value='During save'; document.getElementById('workspaceForm').requestSubmit(); return true;})()`);
     await evalJson(`window.__vaultMock.delayUpdate=0; true`);
