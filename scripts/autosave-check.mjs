@@ -245,8 +245,9 @@ async function main(){
       if(!ok) throw Error('Missing '+selector);
     };
     const setWeather = async value => {
-      const ok = await evalJson(`(() => {const el=document.getElementById('weatherSlider'); if(!el) return false; el.value=${JSON.stringify(value)}; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); return true;})()`);
-      if(!ok) throw Error('Missing weather slider');
+      const mode = ['clear','rain','snow','storm','windy','sakura','fall','sunny'][Number(value)];
+      const ok = await evalJson(`(() => {const el=document.querySelector(${JSON.stringify('input[name="weather"][value="'+mode+'"]')}); if(!el) return false; el.click(); return el.checked;})()`);
+      if(!ok) throw Error('Missing weather choice '+(mode||value));
     };
     const state = () => evalJson('window.__vaultMock.state()');
     const counts = () => evalJson('({applied:window.__vaultMock.applied.length, attempts:window.__vaultMock.attempts.length, status:document.getElementById("saveStatus")?.textContent||"", warning:document.getElementById("storageWarningText")?.textContent||"", warningHidden:document.getElementById("storageWarning")?.hidden, modal:!!document.getElementById("modal")?.open, idle:!!document.getElementById("idleNotice")?.open})');
