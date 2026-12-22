@@ -286,7 +286,8 @@ async function main(){
     await evalJson(`(() => {const sel=document.getElementById('chartCategory'); if(!sel) return false; sel.value='categories'; sel.dispatchEvent(new Event('change',{bubbles:true})); return true;})()`);
     await evalJson(`(() => {const input=document.getElementById('txSearch'); if(!input) return false; input.value='rent'; input.dispatchEvent(new Event('input',{bubbles:true})); return true;})()`);
     await click('[data-action="rain-clear-filters"]');
-    await click('[data-action="calendar-day"]');
+    await click('[data-action="calendar-add"]');
+    await waitFor(`document.getElementById('modalTitle')?.textContent==='Add a transaction' && !!document.getElementById('entryDate')?.value`, 5000, 'calendar add form');
     await click('[data-action="close-modal"]');
     await click('[data-view="year"]');
     const openedMonth = await evalJson(`(() => {const el=document.querySelector('[data-action="open-period"]'); if(!el) return false; el.click(); return true;})()`);
