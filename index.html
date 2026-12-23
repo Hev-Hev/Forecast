@@ -880,7 +880,7 @@ async function lockBudget({automatic=false,activity=lastActivity}={}){
    if(!automatic)writeEncryptedCache(env);
   }
   if(generation!==vault.generation)return false;
-  stopIdleTimer();dismissIdle(false);
+  stopIdleTimer();dismissIdle(false);closeNotices();
   vault.key=null;vault.salt=null;vault.locked=true;vault.generation++;vault.candidate=vault.envelope;
   D=null;lastSavedState='';projectionCache=null;annualCache=null;entryContext=null;occurrenceWindow=null;modalSubmit=null;saveRequested=null;
   clearOpenBudget();
@@ -1039,7 +1039,7 @@ async function enterSession(session){
  catch(err){showGate({fatal:err.message||'The encrypted vault could not be read.'})}
 }
 function clearOpenBudget(){
- hideChartTip();if($('modal').open)closeModal();$('modalBody').replaceChildren();$('modalFooter').replaceChildren();
+ hideChartTip();closeNotices();if($('modal').open)closeModal();$('modalBody').replaceChildren();$('modalFooter').replaceChildren();
  clearTimeout(toastTimer);$('toast').textContent='';$('toast').classList.remove('show');
  UI.search='';$('viewRoot').replaceChildren();$('navigation').replaceChildren();$('mobileNav').replaceChildren();
  $('yearSelect').replaceChildren();$('monthSelect').replaceChildren();
@@ -1292,7 +1292,7 @@ case 'expand-year':{const y=Number(id);if(UI.expandedYears.has(y))UI.expandedYea
  }
 }
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-action],[data-view]');if(!el||vault.locked)return;e.preventDefault();try{if(el.dataset.view){if($('modal').open)closeModal();navigate(el.dataset.view)}else await action(el.dataset.action,el.dataset.id||'')}catch(err){if($('modal').open)formError(err);else toast(err.message)}});
-document.addEventListener('click',e=>{if($('notifyPop')&&!$('notifyPop').hidden&&!e.target.closest('.notify-wrap'))closeNotices()});
+document.addEventListener('click',e=>{const pop=$('notifyPop');if(!pop||pop.hidden||!e.target.isConnected||e.target.closest('.notify-wrap'))return;closeNotices()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNotices()});
 $('modalForm').addEventListener('submit',async e=>{e.preventDefault();if(!modalSubmit)return;const submit=$('modalForm').querySelector('[type=submit]');if(submit)submit.disabled=true;try{await modalSubmit(new FormData($('modalForm')))}catch(err){formError(err)}finally{if(submit)submit.disabled=false}});
 $('modal').addEventListener('cancel',()=>{closeModal()});
@@ -1628,8 +1628,11 @@ function filteredEntries(){const p=periodModel();return p.items.filter(t=>(UI.fi
 const ledgerMode=()=>UI.ledgerMode==='list'?'list':'calendar';
 function ledgerToggle(){const mode=ledgerMode();return `<div class="segmented" role="group" aria-label="Transaction display">${[['calendar','Calendar'],['list','List']].map(([id,label])=>`<button type="button" class="${mode===id?'active':''}" data-action="ledger-mode" data-id="${id}" aria-pressed="${mode===id}">${label}</button>`).join('')}</div>`}
 function noticeItems(){
- const today=F.today(),from=`${F.MIN_YEAR}-01-01`;
- return F.ledger(D,from,today).filter(t=>t.source!=='tithe'&&!calendarConfirmed(t)).sort((a,b)=>a.date.localeCompare(b.date)||a.description.localeCompare(b.description)||a.id.localeCompare(b.id));
+ if(!D)return [];
+ try{
+  const today=F.today(),from=`${F.MIN_YEAR}-01-01`;
+  return F.ledger(D,from,today,{includeTithe:false}).filter(t=>t.source!=='tithe'&&!calendarConfirmed(t)).sort((a,b)=>a.date.localeCompare(b.date)||a.description.localeCompare(b.description)||a.id.localeCompare(b.id));
+ }catch(e){return []}
 }
 function closeNotices(){const pop=$('notifyPop'),btn=$('notifyTop');if(pop)pop.hidden=true;if(btn)btn.setAttribute('aria-expanded','false')}
 function paintNotices(){
